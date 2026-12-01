@@ -5,7 +5,7 @@
 | 0 Design | GDD plus ADR-001. Validate visual and retention hypotheses with users. |
 | 1 Engine | V1 audit, Sun and lunar adapter, 2024 independent fixtures, local-time resolver, civil foundations. Extend ephemeris coverage and historical timezone tests. |
 | 2 Content & database | Bilingual draft lessons, IDs, prerequisites, release selector and private tables. CMS, publication workflow, editorial signoff and immutable release enforcement pending. |
-| 3 Progression | Guest XP and server SQL lesson reward path, isolated roles and replay tests. Staging Auth/JWT, multi-session race testing, recurring periods and offline sync pending. |
+| 3 Progression | Guest XP and server SQL lesson reward path, isolated roles and replay tests. Eight-session PostgreSQL race passed. Staging Auth/JWT, recurring periods and offline sync pending. |
 | 4 Mastery & collections | Six quizzes, one prerequisite, guest collection; full tiers, quests and achievements pending. |
 | 5 Mobile foundation | Expo app and two Hermes bundles. Signed builds, screen reader and device runtime checks pending. |
 | 6 Vertical slice | Today, Atlas and Me linked on-device in source; integration with cloud identity pending. |
