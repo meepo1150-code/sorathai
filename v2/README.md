@@ -1,6 +1,13 @@
-# Sorathai V2 — Global Astrology RPG
-Working branch: v2/global-mobile. Baseline: b9efba07d38446307de7a361fa774dd7046398e2. Approved product direction 2026-12-01.
-This directory is isolated from V1; do not publish it on the existing website. Existing main and deployments must remain stable.
-Start with docs/GDD.md, docs/DATA_AND_ARCHITECTURE.md, docs/ROADMAP.md and docs/WORK_HANDOFF.md.
-The progression prototype is executable: node v2/progression/progression.test.mjs (Node 18+). It is a pure in-memory model, not production authentication, persistence or anti-cheat. No dependencies. No credentials.
-Status: Phase 0 started; design baseline + XP prototype; real astronomical engine, mobile app, data, licensing, and full QA pending. Never mark milestones complete solely from files being present.
+# Sorathai V2
+
+English/Thai offline-first mobile prototype. All work is scoped to this directory. V1 remains a separate website.
+
+With Node 24, run in v2:
+
+    npm ci
+    npm test
+    node progression/inventory.mjs
+    npm start
+    CI=1 EXPO_NO_TELEMETRY=1 npx expo export --platform all --max-workers 2
+
+The export produces Hermes bundles. Signed native builds and physical-device acceptance are separate gates. See docs/ROADMAP.md, docs/ASTROLOGY_AUDIT.md, docs/ADR-001.md and docs/WORK_HANDOFF.md.

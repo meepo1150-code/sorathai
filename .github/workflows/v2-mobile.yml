@@ -1,0 +1,26 @@
+name: V2 mobile verification
+on:
+  push:
+    branches: [v2/global-mobile]
+    paths: ['v2/**', '.github/workflows/v2-mobile.yml']
+  pull_request:
+    branches: [v2/global-mobile]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npx expo export --platform all --max-workers 2
+        env:
+          EXPO_NO_TELEMETRY: '1'
