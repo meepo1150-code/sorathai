@@ -1,3 +1,6 @@
+import "react-native-url-polyfill/auto";
+import {createAccountClient,readProgress,submitAnswer} from "./account/client.mjs";
+import AccountPanel from "./account/AccountPanel";
 import React, {useEffect, useState} from "react";
 import {AppState, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View} from "react-native";
 import {SafeAreaProvider, SafeAreaView} from "react-native-safe-area-context";
@@ -21,7 +24,20 @@ function Button({label,onPress,active=false,disabled=false}) {
     <Text style={[s.action,active && s.white]}>{label}</Text></Pressable>;
 }
 function Panel({children,dark=false}) {return <View style={[s.panel,dark && s.dark]}>{children}</View>;}
-function Screen(){
+const accountClient=createAccountClient();
+function Screen({user}){
+  const [accountXp,setAccountXp]=useState(0),[cloudError,setCloudError]=useState(false);
+  const sequence=React.useRef(0);
+  const submitting=React.useRef(false);
+  async function refreshAccount(){
+    const version=++sequence.current;
+    try {
+      const snapshot=await readProgress(accountClient);
+      if(version===sequence.current){
+        progress(snapshot.completedLessons);setAccountXp(snapshot.lessonXp);loaded(true);setCloudError(false);
+      }
+    }catch(e){if(version===sequence.current)setCloudError(true);throw e;}
+  }
   const [locale,language]=useState("en"), [tab,navigate]=useState(0), [focus,choose]=useState(0);
   const [done,progress]=useState([]), [ready,loaded]=useState(false), [disk,diskOK]=useState(true);
   const [open,select]=useState(null), [message,feedback]=useState("");
@@ -29,23 +45,38 @@ function Screen(){
   const [instant,tick]=useState(()=>new Date().toISOString());
   useEffect(()=>{
     const refresh=()=>tick(new Date().toISOString());
-    const timer=setInterval(refresh,60000), sub=AppState.addEventListener("change",state=>{if(state==="active") refresh();});
+    const timer=setInterval(refresh,60000), sub=AppState.addEventListener("change",state=>{if(state==="active"){refresh();if(user)refreshAccount().catch(()=>{});}});
     try {
+      if(!user){
       const ids=JSON.parse(Storage.getItemSync("v2.guest.lessons") || "[]");
       if (!Array.isArray(ids)) throw Error("invalid collection");
       progress(lessons.filter(l=>ids.includes(l.id) && available(l,ids)).map(l=>l.id));
+      }
       if(Storage.getItemSync("v2.language")==="th") language("th");
     } catch {diskOK(false);}
-    loaded(true);
-    return ()=>{clearInterval(timer);sub.remove();};
+    if(user)refreshAccount().catch(()=>{});else loaded(true);
+    return ()=>{sequence.current++;clearInterval(timer);sub.remove();};
   },[]);
   const t=copy[locale], zone=new Intl.DateTimeFormat().resolvedOptions().timeZone;
   const {sky}=React.useMemo(()=>dailySky(instant,zone),[instant,zone]);
   const phase=sky && Math.floor(((sky.lunarPhaseAngle+45)%360)/90);
-  const xp=done.reduce((sum,subject)=>sum+awardFor({kind:"lesson_first",subject}).xp,0);
+  const xp=user ? accountXp : done.reduce((sum,subject)=>sum+awardFor({kind:"lesson_first",subject}).xp,0);
   const lesson=lessons.find(l=>l.id===open);
-  function answer(i){
+  async function answer(i){
     if(done.includes(open)) return;
+    if(user){
+      if(submitting.current || !ready) return;
+      submitting.current=true;
+      const version=++sequence.current;
+      try {
+        const snapshot=await submitAnswer(accountClient,open,i);
+        if(version===sequence.current){
+          progress(snapshot.completedLessons);setAccountXp(snapshot.lessonXp);setCloudError(false);
+          feedback(snapshot.completedLessons.includes(open)?"saved":"retry");
+        }else if (accountClient && version<sequence.current){await refreshAccount();}
+      }catch{setCloudError(true);}finally{submitting.current=false;}
+      return;
+    }
     const next=complete(open,i,done);
     if(next===done){feedback("retry");return;}
     try{Storage.setItemSync("v2.guest.lessons",JSON.stringify(next));}catch{diskOK(false);}
@@ -62,6 +93,7 @@ function Screen(){
     }}/></View>
     <ScrollView key={tab} contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
     <Text accessibilityRole="header" style={s.title}>{[t.today,t.atlas,t.me][tab]}</Text>
+    {cloudError && <Text accessibilityRole="alert">{locale==="th"?"ซิงก์ไม่สำเร็จ ลองโหลดความก้าวหน้าอีกครั้งที่หน้า ฉัน":"Sync failed. Retry from Me."}</Text>}
     {!disk && <Text accessibilityRole="alert">{t.storage}</Text>}
     {tab===0 && <>
       <Text style={s.meta}>{new Intl.DateTimeFormat(locale,{dateStyle:"full"}).format(new Date(instant))}</Text>
@@ -75,14 +107,24 @@ function Screen(){
       {message || done.includes(open) ? <Text accessibilityLiveRegion="polite">{t[message || "done"]}</Text>:null}</Panel></>:
       lessons.map(l=><Panel key={l.id}><Text style={s.meta}>{l.discipline.toUpperCase()}</Text><Button label={l[locale][0]} disabled={!available(l,done)} onPress={()=>{select(l.id);feedback("");}}/>
       {done.includes(l.id)?<Text>{t.done}</Text>:!available(l,done)?<Text>{t.requires} · {lessons.find(x=>x.id===l.requires[0])[locale][0]}</Text>:null}</Panel>))}
-    {tab===2 && <><Panel><Text style={s.h2}>{t.level} {levelForXP(xp)} · {xp} XP</Text><Text>{done.length} {t.fraction} · {t.lessons}</Text></Panel>
+    {tab===2 && <><AccountPanel client={accountClient} user={user} locale={locale} refresh={refreshAccount} Button={Button} styles={s}/><Panel><Text style={s.h2}>{t.level} {levelForXP(xp)} · {xp} XP</Text><Text>{done.length} {t.fraction} · {t.lessons}</Text></Panel>
       <Text style={s.h2}>{t.birth}</Text><TextInput style={s.input} accessibilityLabel={t.birth} placeholder="1994-03-20" value={dob} maxLength={10} onChangeText={value=>{birth(value);result(null);invalid(false);}}/>
       <Text style={s.meta}>{t.privacy}</Text><Button label={t.calculate} onPress={explore}/>{bad && <Text accessibilityRole="alert">{t.invalid}</Text>}
       {profile && <Panel><Text>{t.weekday} · {new Intl.DateTimeFormat(locale,{weekday:"long",timeZone:"UTC"}).format(new Date(dob+"T00:00:00Z"))}</Text><Text>{t.number} · {profile.numerology.lifePath}</Text></Panel>}
       <Text style={s.h2}>{t.collection}</Text>{done.length?lessons.filter(l=>done.includes(l.id)).map(l=><Text key={l.id} style={s.body}>{l[locale][0]}</Text>):<Text>{t.empty}</Text>}</>}
     </ScrollView><View style={s.nav}>{t.tabs.map((name,i)=><Button key={i} active={tab===i} label={name} onPress={()=>navigate(i)}/>)}</View></SafeAreaView>;
 }
-export default function App(){return <SafeAreaProvider><Screen/></SafeAreaProvider>;}
+export default function App(){
+  const [user,setUser]=useState(null);
+  useEffect(()=>{
+    const {data}=accountClient.auth.onAuthStateChange((_event,session)=>setUser(session?.user ?? null));
+    const toggle=state=>{if(state==="active") accountClient.auth.startAutoRefresh();else accountClient.auth.stopAutoRefresh();};
+    toggle(AppState.currentState);
+    const listener=AppState.addEventListener("change",toggle);
+    return ()=>{data.subscription.unsubscribe();listener.remove();accountClient.auth.stopAutoRefresh();};
+  },[]);
+  return <SafeAreaProvider><Screen key={user?.id || "guest"} user={user}/></SafeAreaProvider>;
+}
 const s=StyleSheet.create({
  screen:{flex:1,backgroundColor:palette.paper},header:{paddingHorizontal:20,paddingVertical:6,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
  brand:{fontSize:17,letterSpacing:4,fontWeight:"700",color:palette.ink},page:{padding:24,gap:15,paddingBottom:48,maxWidth:720,width:"100%",alignSelf:"center"},

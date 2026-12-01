@@ -8,12 +8,14 @@
     "test": "node --test engine/*.test.mjs progression/*.test.mjs content/*.test.mjs database/*.test.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "astronomy-engine": "2.1.19",
     "expo": "~58.1.0",
     "expo-sqlite": "~58.0.18",
     "react": "19.3.0",
     "react-native": "0.88.1",
-    "react-native-safe-area-context": "~5.11.1"
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-url-polyfill": "4.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1"

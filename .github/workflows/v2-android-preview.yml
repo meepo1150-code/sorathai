@@ -1,0 +1,42 @@
+name: V2 Android staging preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [v2/global-mobile]
+    paths: ['.github/workflows/v2-android-preview.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/v2/global-mobile'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: v2
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build installable staging APK
+        working-directory: v2/android
+        run: ./gradlew :app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - name: Verify staging signature
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          verifier=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$verifier" verify "$apk"
+          cp "$apk" sorathai-staging.apk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sorathai-staging-android
+          path: v2/sorathai-staging.apk
+          retention-days: 7
+          compression-level: 0

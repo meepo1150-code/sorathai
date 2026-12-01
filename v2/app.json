@@ -1,1 +1,15 @@
-{"expo":{"name":"Sorathai","slug":"sorathai-v2","version":"0.1.0","platforms":["ios","android"],"userInterfaceStyle":"light"}}
+{
+  "expo": {
+    "name": "Sorathai",
+    "slug": "sorathai-v2",
+    "version": "0.1.0",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "app.sorathai.staging"
+    }
+  }
+}

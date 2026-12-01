@@ -13,3 +13,6 @@ Eight independent TCP clients on a disposable PostgreSQL 19 server submitted the
 
 ### Account progress readback
 Owner confirmed no V2 staging project exists yet. Apply database/001_learning.sql followed by database/002_account_progress.sql to a dedicated staging project. Signed-in clients can call sorathai_progress() with no arguments to read their canonical completed lesson IDs and lesson XP. Integration tests exercise two identities, empty state, duplicate answers, absent identity and named anon privileges. No hosted resource has been provisioned. Hosted Auth, device sign-in and mobile sync are pending.
+
+### Current hosted/account milestone
+STAGING.md supersedes the prior provisioning notes. The internal Expo client integrates real sign-in and server-backed lesson progress. Hosted two-session synchronization passed. npm test passed 25 cases and Expo exported both native Hermes bundles. Run the Android staging preview workflow for a device build. Next gate: install on a device, register with an owned email, confirm the address, and verify sign-in/foreground refresh after switching accounts. Check iOS device behavior separately.
