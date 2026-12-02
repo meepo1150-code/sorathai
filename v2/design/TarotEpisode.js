@@ -24,7 +24,7 @@ export default function TarotEpisode({active,setActive,date,locale,book,save,own
  const [hint,setHint]=useState(false),[busy,setBusy]=useState(false);
  const today=book.days[date],stage=today?.stage||"wake",topic=today?.topic??0;
  const card=deck[((Math.floor(Date.parse(date+"T00:00:00Z")/86400000)%7)+7)%7];
- const update=patch=>save(prev=>({...prev,seen:date,days:{...prev.days,[date]:{...prev.days[date],...patch}}}));
+ const update=patch=>{setActive(true);save(prev=>({...prev,seen:date,days:{...prev.days,[date]:{...prev.days[date],...patch}}}));};
  const close=()=>{save(prev=>({...prev,seen:date}));setActive(false)};
  const open=active===true || (active===null&&ready&&book.seen!==date);
  const names=th?["การงาน","การเงิน","ความรัก"]:["Work","Money","Love"];
