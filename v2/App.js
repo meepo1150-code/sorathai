@@ -2,7 +2,7 @@ import "react-native-url-polyfill/auto";
 import {createAccountClient,readProgress,submitAnswer} from "./account/client.mjs";
 import AccountPanel from "./account/AccountPanel";
 import React, {useEffect, useState} from "react";
-import {AppState, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useWindowDimensions} from "react-native";
+import {AppState, ImageBackground, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View} from "react-native";
 import {SafeAreaProvider, SafeAreaView} from "react-native-safe-area-context";
 import Storage from "expo-sqlite/kv-store";
 import {foundations, dailySky} from "./engine/reading.mjs";
@@ -28,11 +28,16 @@ function Button({label,onPress,active=false,disabled=false}) {
     <Text style={[s.action,active && s.white]}>{label}</Text></Pressable>;
 }
 function Panel({children,dark=false}) {return <View style={[s.panel,dark && s.dark]}>{children}</View>;}
+function Sections({labels,selected,onSelect}){
+  return <View style={s.sections}>{labels.map((label,i)=><Pressable key={i} accessibilityRole="button"
+    accessibilityState={{selected:selected===i}} onPress={()=>onSelect(i)} style={[s.sectionButton,selected===i&&s.sectionActive]}>
+    <Text style={[s.sectionText,selected===i&&s.sectionSelected]}>{label}</Text></Pressable>)}</View>;
+}
 const accountClient=createAccountClient();
 function Screen({user}){
-  const {width}=useWindowDimensions();
-  const wide=width>=820;
-  const cardWidth=wide?"32%":width>=560?"48.5%":"100%";
+  const [homeSection,setHomeSection]=useState(0);
+  const [atlasSection,setAtlasSection]=useState(0);
+  const [profileSection,setProfileSection]=useState(0);
   const [accountXp,setAccountXp]=useState(0),[cloudError,setCloudError]=useState(false);
   const sequence=React.useRef(0);
   const submitting=React.useRef(false);
@@ -75,7 +80,7 @@ function Screen({user}){
   function continueQuiz(){
     feedback("");setReward(null);
     if(next) select(next.id);
-    else {select(null);navigate(2);}
+    else {select(null);setProfileSection(0);navigate(2);}
   }
   async function answer(i){
     if(done.includes(open)) return;
@@ -105,38 +110,38 @@ function Screen({user}){
       result(foundations({date:dob}));invalid(false);
     }catch{result(null);invalid(true);}
   }
-  const navigation=<View style={wide?s.desktopNav:s.nav}>{t.tabs.map((name,i)=>
-    <Pressable key={i} accessibilityRole="button" accessibilityState={{selected:tab===i}} onPress={()=>navigate(i)}
+  const navigation=<View style={s.nav}>{t.tabs.map((name,i)=>
+    <Pressable key={i} accessibilityRole="button" accessibilityState={{selected:tab===i}} accessibilityLabel={name} onPress={()=>{if(i===1 && tab===1)select(null);navigate(i);}}
       style={({pressed})=>[s.navItem,tab===i && s.selectedNav,pressed&&{opacity:.7}]}>
-      <Text style={[s.navText,tab===i&&s.selectedText]}>{name}</Text></Pressable>)}</View>;
+      <Text accessible={false} style={[s.navIcon,tab===i&&s.selectedText]}>{["☀","✧","◈"][i]}</Text><Text style={[s.navText,tab===i&&s.selectedText]}>{name}</Text></Pressable>)}</View>;
   function openLesson(item){setReward(null);select(item.id);feedback("");navigate(1);}
   function tile(item){
     const prerequisite=lessons.find(l=>l.id===item.requires[0]);
     return <LessonTile key={item.id} lesson={item} locale={locale} done={done.includes(item.id)} locked={!available(item,done)}
-      hint={prerequisite ? t.requires+" · "+prerequisite[locale][0] : ""} width={cardWidth} onPress={()=>openLesson(item)}/>;
+      hint={prerequisite ? t.requires+" · "+prerequisite[locale][0] : ""} width="100%" onPress={()=>openLesson(item)}/>;
   }
   const journey={xp,done,locale,openLesson};
-  return <SafeAreaView style={s.screen}><StatusBar barStyle="dark-content"/>
+  return <SafeAreaView style={s.screen}><StatusBar barStyle="light-content"/><View style={s.shell}>
     <View style={s.headerLine}><View style={s.header}><View style={s.wordmark}><Text accessible={false} style={s.brandMark}>✦</Text><Text style={s.brand}>SORATHAI</Text></View>
-    {wide && navigation}<Button label={locale==="en"?"ภาษาไทย":"English"} onPress={()=>{
+    <Button label={locale==="en"?"ภาษาไทย":"English"} onPress={()=>{
       const next=locale==="en"?"th":"en";language(next);try{Storage.setItemSync("v2.language",next);}catch{diskOK(false);}
     }}/></View></View>
-    <ScrollView key={tab===1 ? "atlas-"+(open || "list") : tab} contentContainerStyle={[s.page,{paddingHorizontal:wide?32:18}]} keyboardShouldPersistTaps="handled">
+    <ScrollView key={tab===1 ? "atlas-"+(open || "list") : tab} contentContainerStyle={s.page} style={{flex:1}} keyboardShouldPersistTaps="handled">
     <Entrance key={String(tab)+"-"+open} style={s.content}>
-    <View style={[s.headingRow,wide&&s.spread]}><Text accessibilityRole="header" style={[s.title,{fontSize:wide?52:36}]}>{[t.today,t.atlas,t.me][tab]}</Text>
-      {tab===0 && <Text style={s.meta}>{new Intl.DateTimeFormat(locale,{dateStyle:"full"}).format(new Date(instant))}</Text>}
-      {tab===1 && !lesson && <Text style={s.meta}>{t.passed} · {passed}/{lessons.length}</Text>}
-    </View>
+    <ImageBackground source={tab===1?require("./assets/observatory.jpg"):require("./assets/celestial.jpg")} style={s.banner} imageStyle={{opacity:0.4}}>
+      <Text style={s.bannerMeta}>{tab===0?new Intl.DateTimeFormat(locale,{dateStyle:"full"}).format(new Date(instant)):tab===1?t.passed+" · "+passed+"/"+lessons.length:xp+" XP"}</Text>
+      <Text accessibilityRole="header" style={s.bannerTitle}>{[t.today,t.atlas,t.me][tab]}</Text>
+    </ImageBackground>
     {cloudError && <Text accessibilityRole="alert">{locale==="th"?"ซิงก์ไม่สำเร็จ ลองโหลดความก้าวหน้าอีกครั้งที่หน้า ฉัน":"Sync failed. Retry from Me."}</Text>}
     {!disk && <Text accessibilityRole="alert">{t.storage}</Text>}
-    {tab===0 && <>{ready && <QuestGate {...journey} onVault={()=>navigate(2)}/>}<DailyOracle date={date} sky={sky} locale={locale}/>
-      {ready && <StarJourney {...journey}/>}<View style={[s.heroGrid,wide&&s.columns]}>
-      {sky && <View style={wide?{flex:1.55}:null}><SkyCard sky={sky} t={t} locale={locale}/></View>}
-      <View style={[s.reflect,wide&&{flex:1}]}><Text style={s.meta}>{t.reflection}</Text>
+    {tab===0 && <><Sections selected={homeSection} onSelect={setHomeSection} labels={locale==="th"?["ดวงวันนี้","ภารกิจ","ท้องฟ้า"]:["Horoscope","Quest","Sky"]}/>
+      {homeSection===0 && <DailyOracle date={date} sky={sky} locale={locale}/>}
+      {homeSection===1 && (ready?<QuestGate {...journey} onVault={()=>{setProfileSection(0);navigate(2);}}/>:<Text>{t.loading}</Text>)}
+      {homeSection===2 && <>{sky && <SkyCard sky={sky} t={t} locale={locale}/>}
+      <View style={s.reflect}><Text style={s.meta}>{t.reflection}</Text>
       <Entrance key={locale+"-"+focus}><Text style={s.quote}>{sky ? prompts[locale][focus][phase] : (locale==="th"?"วันนี้คุณให้ความสำคัญกับเรื่องอะไร":"What matters to you today?")}</Text></Entrance>
-      <View style={s.row}>{t.focus.map((name,i)=><Button key={i} label={name} active={focus===i} onPress={()=>choose(i)}/>)}</View></View>
-      </View><View style={s.sectionHead}><Text style={s.h2}>{t.atlas}</Text><Button label={locale==="th"?"ดูทั้งหมด":"View all"} onPress={()=>{select(null);navigate(1);}}/></View>
-      <View style={s.tiles}>{lessons.slice(0,wide?3:2).map(tile)}</View></>}
+      <View style={s.row}>{t.focus.map((name,i)=><Button key={i} label={name} active={focus===i} onPress={()=>choose(i)}/>)}</View></View></>}
+    </>}
     {tab===1 && (!ready?<Text>{t.loading}</Text>:lesson?<><Button label={"‹  "+t.atlas} onPress={()=>select(null)}/>
       <StarJourney {...journey} compact reward={reward?.id===open?reward:null}/>
       <View style={s.quizProgress}>
@@ -151,15 +156,16 @@ function Screen({user}){
       {done.includes(open) && <Pressable accessibilityRole="button" onPress={continueQuiz} style={[s.button,s.active]}>
         <Text style={[s.action,s.white]}>{next ? t.next : t.finish}</Text>
       </Pressable>}</Panel></>:
-      <><StarJourney {...journey}/><View style={s.tiles}>{lessons.map(tile)}</View></>)}
-    {tab===2 && <>{ready && <><Vault {...journey}/><StarJourney {...journey}/></>}
-      <View style={[s.heroGrid,wide&&s.columns]}><View style={wide?{flex:1}:null}><AccountPanel client={accountClient} user={user} locale={locale} refresh={refreshAccount} Button={Button} styles={s}/></View>
-      <View style={[s.panel,wide&&{flex:1}]}>
+      <><Sections selected={atlasSection} onSelect={setAtlasSection} labels={locale==="th"?["แผนที่ดาว","บทเรียน"]:["Star map","Lessons"]}/>{atlasSection===0?<StarJourney {...journey}/>:<View style={s.tiles}>{lessons.map(tile)}</View>}</>)}
+    {tab===2 && <><Sections selected={profileSection} onSelect={setProfileSection} labels={locale==="th"?["นักสำรวจ","วันเกิด","บัญชี"]:["Explorer","Birth date","Account"]}/>
+      {profileSection===0 && (ready?<><StarJourney {...journey} compact/><Vault {...journey}/></>:<Text>{t.loading}</Text>)}
+      {profileSection===2 && <AccountPanel client={accountClient} user={user} locale={locale} refresh={refreshAccount} Button={Button} styles={s}/>}
+      {profileSection===1 && <View style={s.panel}>
       <Text style={s.h2}>{t.birth}</Text><TextInput style={s.input} accessibilityLabel={t.birth} placeholder="1994-03-20" value={dob} maxLength={10} onChangeText={value=>{birth(value);result(null);invalid(false);}}/>
       <Text style={s.meta}>{t.privacy}</Text><Button label={t.calculate} onPress={explore}/>{bad && <Text accessibilityRole="alert">{t.invalid}</Text>}
       {profile && <Panel><Text>{t.weekday} · {new Intl.DateTimeFormat(locale,{weekday:"long",timeZone:"UTC"}).format(new Date(dob+"T00:00:00Z"))}</Text><Text>{t.number} · {profile.numerology.lifePath}</Text></Panel>}
-      </View></View><Text style={s.h2}>{t.collection}</Text>{done.length?lessons.filter(l=>done.includes(l.id)).map(l=><Text key={l.id} style={s.body}>{l[locale][0]}</Text>):<Text>{t.empty}</Text>}</>}
-    </Entrance></ScrollView>{!wide && navigation}</SafeAreaView>;
+      </View>}</>}
+    </Entrance></ScrollView>{navigation}</View></SafeAreaView>;
 }
 export default function App(){
   const [user,setUser]=useState(null);
@@ -173,12 +179,12 @@ export default function App(){
   return <SafeAreaProvider><Screen key={user?.id || "guest"} user={user}/></SafeAreaProvider>;
 }
 const s=StyleSheet.create({
- content:{gap:20},headingRow:{gap:6},spread:{flexDirection:"row",alignItems:"baseline",justifyContent:"space-between"},headerLine:{backgroundColor:colors.cream,borderBottomWidth:1,borderColor:colors.line},wordmark:{flexDirection:"row",alignItems:"center",gap:10},brandMark:{fontSize:30,color:"#96703b"},
- desktopNav:{flexDirection:"row",gap:8},navItem:{paddingHorizontal:20,paddingVertical:12,borderRadius:24,minHeight:44,justifyContent:"center"},selectedNav:{backgroundColor:colors.navy},navText:{fontSize:15,color:colors.muted,fontWeight:"600"},selectedText:{color:colors.cream},
+ content:{gap:14},headingRow:{gap:6},spread:{flexDirection:"row",alignItems:"baseline",justifyContent:"space-between"},headerLine:{backgroundColor:colors.cream,borderBottomWidth:1,borderColor:colors.line},wordmark:{flexDirection:"row",alignItems:"center",gap:10},brandMark:{fontSize:30,color:"#96703b"},
+ desktopNav:{flexDirection:"row",gap:8},navItem:{flex:1,alignItems:"center",paddingVertical:4,borderRadius:14,minHeight:52,justifyContent:"center"},selectedNav:{backgroundColor:colors.navy},navText:{fontSize:13,color:colors.muted,fontWeight:"600"},selectedText:{color:colors.cream},
  heroGrid:{gap:16},columns:{flexDirection:"row"},reflect:{borderWidth:1,borderColor:"#d9cdbb",backgroundColor:"#efe8db",borderRadius:20,padding:23,justifyContent:"space-between",gap:18},tiles:{flexDirection:"row",gap:12,flexWrap:"wrap"},
  sectionHead:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},levelCard:{backgroundColor:colors.navy,borderRadius:18,padding:22,gap:4},levelName:{color:colors.gold,fontWeight:"600"},levelXp:{fontFamily:"serif",fontSize:36,color:colors.cream},levelCaption:{color:"#e1dacd"},success:{backgroundColor:"#e4eee3",padding:12,borderRadius:10,color:"#2b523a",fontWeight:"600"},quizProgress:{gap:7},progressTrack:{height:5,borderRadius:3,backgroundColor:palette.soft,overflow:"hidden"},progressFill:{height:"100%",backgroundColor:palette.green},
- screen:{flex:1,backgroundColor:palette.paper},header:{maxWidth:1152,width:"100%",alignSelf:"center",paddingHorizontal:22,paddingVertical:8,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
- brand:{fontSize:17,letterSpacing:4,fontWeight:"700",color:palette.ink},page:{paddingVertical:26,paddingBottom:48,maxWidth:1152,width:"100%",alignSelf:"center"},
+ screen:{flex:1,backgroundColor:"#182735"},shell:{flex:1,width:"100%",maxWidth:540,alignSelf:"center",backgroundColor:palette.paper},sections:{flexDirection:"row",borderRadius:15,padding:4,backgroundColor:"#e5e0d5",gap:3},sectionButton:{flex:1,minHeight:44,alignItems:"center",justifyContent:"center",paddingHorizontal:2,borderRadius:11},sectionActive:{backgroundColor:"#fffaf0"},sectionText:{fontSize:15,color:"#585464"},sectionSelected:{fontWeight:"700",color:"#282a41"},banner:{backgroundColor:"#182238",borderRadius:18,overflow:"hidden",padding:18,minHeight:99,justifyContent:"center",gap:4},bannerTitle:{fontSize:30,color:"#fff7df",fontFamily:"serif"},bannerMeta:{color:"#e8cd93",fontSize:14},navIcon:{fontSize:22,color:"#625c68"},header:{maxWidth:1152,width:"100%",alignSelf:"center",paddingHorizontal:22,paddingVertical:8,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+ brand:{fontSize:17,letterSpacing:4,fontWeight:"700",color:palette.ink},page:{paddingTop:14,paddingHorizontal:14,paddingBottom:24,maxWidth:1152,width:"100%",alignSelf:"center"},
  title:{fontFamily:"serif",fontSize:39,color:palette.ink},meta:{color:"#485952",fontSize:14},h2:{fontSize:21,fontWeight:"600",color:palette.ink},
  panel:{backgroundColor:colors.cream,borderWidth:1,borderColor:palette.line,borderRadius:18,padding:22,gap:15},dark:{backgroundColor:palette.green},big:{fontFamily:"serif",fontSize:52,color:palette.paper},white:{color:palette.paper},
  rule:{color:palette.paper,borderTopWidth:1,borderColor:"#92A79C",paddingTop:12},row:{flexDirection:"row",flexWrap:"wrap",gap:8},
