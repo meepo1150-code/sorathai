@@ -10,6 +10,7 @@ import {lessons, available, complete, nextQuestion} from "./content/atlas.mjs";
 import {awardFor} from "./progression/progression.mjs";
 
 import {DailyOracle} from "./design/DailyOracle";
+import {QuestGate,Relic,Vault} from "./design/Observatory";
 import {StarJourney} from "./design/StarJourney";
 import {colors,Entrance,LessonTile,SkyCard} from "./design/Almanac";
 const palette={paper:colors.paper,ink:colors.ink,green:colors.navy,soft:"#eae5db",line:colors.line};
@@ -128,7 +129,7 @@ function Screen({user}){
     </View>
     {cloudError && <Text accessibilityRole="alert">{locale==="th"?"ซิงก์ไม่สำเร็จ ลองโหลดความก้าวหน้าอีกครั้งที่หน้า ฉัน":"Sync failed. Retry from Me."}</Text>}
     {!disk && <Text accessibilityRole="alert">{t.storage}</Text>}
-    {tab===0 && <><DailyOracle date={date} sky={sky} locale={locale}/>
+    {tab===0 && <>{ready && <QuestGate {...journey} onVault={()=>navigate(2)}/>}<DailyOracle date={date} sky={sky} locale={locale}/>
       {ready && <StarJourney {...journey}/>}<View style={[s.heroGrid,wide&&s.columns]}>
       {sky && <View style={wide?{flex:1.55}:null}><SkyCard sky={sky} t={t} locale={locale}/></View>}
       <View style={[s.reflect,wide&&{flex:1}]}><Text style={s.meta}>{t.reflection}</Text>
@@ -144,14 +145,14 @@ function Screen({user}){
           <View style={[s.progressFill,{width:(100*passed/lessons.length)+"%"}]}/>
         </View>
       </View>
-      <Text style={s.h2}>{lesson[locale][0]}</Text><Text style={s.body}>{lesson[locale][1]}</Text><Panel><Text style={s.h2}>{lesson[locale][2]}</Text>
+      <Relic lesson={lesson} locale={locale} earned={done.includes(open)}/><Text style={s.h2}>{lesson[locale][0]}</Text><Text style={s.body}>{lesson[locale][1]}</Text><Panel><Text style={s.h2}>{lesson[locale][2]}</Text>
       {lesson[locale].slice(3).map((name,i)=><Button key={i} label={name} disabled={done.includes(open)} active={done.includes(open)&&lesson.correct===i} onPress={()=>answer(i)}/>)}
       {message || done.includes(open) ? <Entrance key={message||"done"}><Text accessibilityLiveRegion="polite" style={done.includes(open)?s.success:s.meta}>{done.includes(open)?"✓  ":""}{t[message || "done"]}</Text></Entrance>:null}
       {done.includes(open) && <Pressable accessibilityRole="button" onPress={continueQuiz} style={[s.button,s.active]}>
         <Text style={[s.action,s.white]}>{next ? t.next : t.finish}</Text>
       </Pressable>}</Panel></>:
       <><StarJourney {...journey}/><View style={s.tiles}>{lessons.map(tile)}</View></>)}
-    {tab===2 && <>{ready && <StarJourney {...journey}/>}
+    {tab===2 && <>{ready && <><Vault {...journey}/><StarJourney {...journey}/></>}
       <View style={[s.heroGrid,wide&&s.columns]}><View style={wide?{flex:1}:null}><AccountPanel client={accountClient} user={user} locale={locale} refresh={refreshAccount} Button={Button} styles={s}/></View>
       <View style={[s.panel,wide&&{flex:1}]}>
       <Text style={s.h2}>{t.birth}</Text><TextInput style={s.input} accessibilityLabel={t.birth} placeholder="1994-03-20" value={dob} maxLength={10} onChangeText={value=>{birth(value);result(null);invalid(false);}}/>
