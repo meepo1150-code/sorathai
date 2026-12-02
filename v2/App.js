@@ -7,8 +7,9 @@ import {SafeAreaProvider, SafeAreaView} from "react-native-safe-area-context";
 import Storage from "expo-sqlite/kv-store";
 import {foundations, dailySky} from "./engine/reading.mjs";
 import {lessons, available, complete, nextQuestion} from "./content/atlas.mjs";
-import {levelForXP,awardFor} from "./progression/progression.mjs";
+import {awardFor} from "./progression/progression.mjs";
 
+import {StarJourney} from "./design/StarJourney";
 import {colors,Entrance,LessonTile,SkyCard} from "./design/Almanac";
 const palette={paper:colors.paper,ink:colors.ink,green:colors.navy,soft:"#eae5db",line:colors.line};
 const copy = {
@@ -44,6 +45,7 @@ function Screen({user}){
   }
   const [locale,language]=useState("en"), [tab,navigate]=useState(0), [focus,choose]=useState(0);
   const [done,progress]=useState([]), [ready,loaded]=useState(false), [disk,diskOK]=useState(true);
+  const [reward,setReward]=useState(null);
   const [open,select]=useState(null), [message,feedback]=useState("");
   const [dob,birth]=useState(""), [profile,result]=useState(null), [bad,invalid]=useState(false);
   const [instant,tick]=useState(()=>new Date().toISOString());
@@ -69,7 +71,7 @@ function Screen({user}){
   const next=lesson && nextQuestion(lesson.id,done);
   const passed=lessons.filter(item=>done.includes(item.id)).length;
   function continueQuiz(){
-    feedback("");
+    feedback("");setReward(null);
     if(next) select(next.id);
     else {select(null);navigate(2);}
   }
@@ -82,6 +84,8 @@ function Screen({user}){
       try {
         const snapshot=await submitAnswer(accountClient,open,i);
         if(version===sequence.current){
+          const amount=awardFor({kind:"lesson_first",subject:open}).xp;
+          if(i===lesson.correct && snapshot.completedLessons.includes(open) && snapshot.lessonXp-xp===amount) setReward({id:open,before:xp,amount});
           progress(snapshot.completedLessons);setAccountXp(snapshot.lessonXp);setCloudError(false);
           feedback(snapshot.completedLessons.includes(open)?"saved":"retry");
         }else if (accountClient && version<sequence.current){await refreshAccount();}
@@ -91,6 +95,7 @@ function Screen({user}){
     const next=complete(open,i,done);
     if(next===done){feedback("retry");return;}
     try{Storage.setItemSync("v2.guest.lessons",JSON.stringify(next));}catch{diskOK(false);}
+    setReward({id:open,before:xp,amount:awardFor({kind:"lesson_first",subject:open}).xp});
     progress(next);feedback("saved");
   }
   function explore(){
@@ -102,12 +107,13 @@ function Screen({user}){
     <Pressable key={i} accessibilityRole="button" accessibilityState={{selected:tab===i}} onPress={()=>navigate(i)}
       style={({pressed})=>[s.navItem,tab===i && s.selectedNav,pressed&&{opacity:.7}]}>
       <Text style={[s.navText,tab===i&&s.selectedText]}>{name}</Text></Pressable>)}</View>;
-  function openLesson(item){select(item.id);feedback("");navigate(1);}
+  function openLesson(item){setReward(null);select(item.id);feedback("");navigate(1);}
   function tile(item){
     const prerequisite=lessons.find(l=>l.id===item.requires[0]);
     return <LessonTile key={item.id} lesson={item} locale={locale} done={done.includes(item.id)} locked={!available(item,done)}
       hint={prerequisite ? t.requires+" · "+prerequisite[locale][0] : ""} width={cardWidth} onPress={()=>openLesson(item)}/>;
   }
+  const journey={xp,done,locale,openLesson};
   return <SafeAreaView style={s.screen}><StatusBar barStyle="dark-content"/>
     <View style={s.headerLine}><View style={s.header}><View style={s.wordmark}><Text accessible={false} style={s.brandMark}>✦</Text><Text style={s.brand}>SORATHAI</Text></View>
     {wide && navigation}<Button label={locale==="en"?"ภาษาไทย":"English"} onPress={()=>{
@@ -121,7 +127,7 @@ function Screen({user}){
     </View>
     {cloudError && <Text accessibilityRole="alert">{locale==="th"?"ซิงก์ไม่สำเร็จ ลองโหลดความก้าวหน้าอีกครั้งที่หน้า ฉัน":"Sync failed. Retry from Me."}</Text>}
     {!disk && <Text accessibilityRole="alert">{t.storage}</Text>}
-    {tab===0 && <><View style={[s.heroGrid,wide&&s.columns]}>
+    {tab===0 && <>{ready && <StarJourney {...journey}/>}<View style={[s.heroGrid,wide&&s.columns]}>
       {sky && <View style={wide?{flex:1.55}:null}><SkyCard sky={sky} t={t} locale={locale}/></View>}
       <View style={[s.reflect,wide&&{flex:1}]}><Text style={s.meta}>{t.reflection}</Text>
       <Entrance key={locale+"-"+focus}><Text style={s.quote}>{sky ? prompts[locale][focus][phase] : (locale==="th"?"วันนี้คุณให้ความสำคัญกับเรื่องอะไร":"What matters to you today?")}</Text></Entrance>
@@ -129,6 +135,7 @@ function Screen({user}){
       </View><View style={s.sectionHead}><Text style={s.h2}>{t.atlas}</Text><Button label={locale==="th"?"ดูทั้งหมด":"View all"} onPress={()=>{select(null);navigate(1);}}/></View>
       <View style={s.tiles}>{lessons.slice(0,wide?3:2).map(tile)}</View></>}
     {tab===1 && (!ready?<Text>{t.loading}</Text>:lesson?<><Button label={"‹  "+t.atlas} onPress={()=>select(null)}/>
+      <StarJourney {...journey} compact reward={reward?.id===open?reward:null}/>
       <View style={s.quizProgress}>
         <Text style={s.meta}>{t.passed} · {passed}/{lessons.length}</Text>
         <View style={s.progressTrack} accessibilityRole="progressbar" accessibilityLabel={t.passed} accessibilityValue={{min:0,max:lessons.length,now:passed}}>
@@ -141,8 +148,8 @@ function Screen({user}){
       {done.includes(open) && <Pressable accessibilityRole="button" onPress={continueQuiz} style={[s.button,s.active]}>
         <Text style={[s.action,s.white]}>{next ? t.next : t.finish}</Text>
       </Pressable>}</Panel></>:
-      <View style={s.tiles}>{lessons.map(tile)}</View>)}
-    {tab===2 && <><View style={s.levelCard}><Text style={s.levelName}>{t.level} {levelForXP(xp)}</Text><Text style={s.levelXp}>{xp} XP</Text><Text style={s.levelCaption}>{passed} / {lessons.length} · {t.lessons}</Text></View>
+      <><StarJourney {...journey}/><View style={s.tiles}>{lessons.map(tile)}</View></>)}
+    {tab===2 && <>{ready && <StarJourney {...journey}/>}
       <View style={[s.heroGrid,wide&&s.columns]}><View style={wide?{flex:1}:null}><AccountPanel client={accountClient} user={user} locale={locale} refresh={refreshAccount} Button={Button} styles={s}/></View>
       <View style={[s.panel,wide&&{flex:1}]}>
       <Text style={s.h2}>{t.birth}</Text><TextInput style={s.input} accessibilityLabel={t.birth} placeholder="1994-03-20" value={dob} maxLength={10} onChangeText={value=>{birth(value);result(null);invalid(false);}}/>
