@@ -9,6 +9,7 @@ import {foundations, dailySky} from "./engine/reading.mjs";
 import {lessons, available, complete, nextQuestion} from "./content/atlas.mjs";
 import {awardFor} from "./progression/progression.mjs";
 
+import {DailyOracle} from "./design/DailyOracle";
 import {StarJourney} from "./design/StarJourney";
 import {colors,Entrance,LessonTile,SkyCard} from "./design/Almanac";
 const palette={paper:colors.paper,ink:colors.ink,green:colors.navy,soft:"#eae5db",line:colors.line};
@@ -64,7 +65,7 @@ function Screen({user}){
     return ()=>{sequence.current++;clearInterval(timer);sub.remove();};
   },[]);
   const t=copy[locale], zone=new Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const {sky}=React.useMemo(()=>dailySky(instant,zone),[instant,zone]);
+  const {sky,date}=React.useMemo(()=>dailySky(instant,zone),[instant,zone]);
   const phase=sky && Math.floor(((sky.lunarPhaseAngle+45)%360)/90);
   const xp=user ? accountXp : done.reduce((sum,subject)=>sum+awardFor({kind:"lesson_first",subject}).xp,0);
   const lesson=lessons.find(l=>l.id===open);
@@ -127,7 +128,8 @@ function Screen({user}){
     </View>
     {cloudError && <Text accessibilityRole="alert">{locale==="th"?"ซิงก์ไม่สำเร็จ ลองโหลดความก้าวหน้าอีกครั้งที่หน้า ฉัน":"Sync failed. Retry from Me."}</Text>}
     {!disk && <Text accessibilityRole="alert">{t.storage}</Text>}
-    {tab===0 && <>{ready && <StarJourney {...journey}/>}<View style={[s.heroGrid,wide&&s.columns]}>
+    {tab===0 && <><DailyOracle date={date} sky={sky} locale={locale}/>
+      {ready && <StarJourney {...journey}/>}<View style={[s.heroGrid,wide&&s.columns]}>
       {sky && <View style={wide?{flex:1.55}:null}><SkyCard sky={sky} t={t} locale={locale}/></View>}
       <View style={[s.reflect,wide&&{flex:1}]}><Text style={s.meta}>{t.reflection}</Text>
       <Entrance key={locale+"-"+focus}><Text style={s.quote}>{sky ? prompts[locale][focus][phase] : (locale==="th"?"วันนี้คุณให้ความสำคัญกับเรื่องอะไร":"What matters to you today?")}</Text></Entrance>
