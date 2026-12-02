@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {lessons,sources,available,complete} from "./atlas.mjs";
+import {lessons,sources,available,complete,nextQuestion} from "./atlas.mjs";
 test("bilingual catalog graph, sources and answer keys",()=>{
   const seen = [];
   for(const lesson of lessons) {
@@ -16,4 +16,15 @@ test("mastery prerequisite, retry and duplicate completion",()=>{
   const first = complete("western.longitude",1,[]);
   assert.equal(complete("western.longitude",1,first),first);
   assert.equal(complete("western.phase",0,first).length,2);
+});
+test("continue through all remaining questions from any open introduction",()=>{
+  for(const start of lessons.filter(item=>available(item,[]))){
+    let current=start, done=[];
+    while(current){
+      assert.ok(!done.includes(current.id) && available(current,done));
+      done=complete(current.id,current.correct,done);
+      current=nextQuestion(current.id,done);
+    }
+    assert.equal(done.length,lessons.length);
+  }
 });

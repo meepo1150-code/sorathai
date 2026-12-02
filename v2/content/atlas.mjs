@@ -35,3 +35,9 @@ export function complete(id,choice,completed) {
   if (!lesson || !available(lesson,completed) || choice!==lesson.correct || completed.includes(id)) return completed;
   return [...completed,id];
 }
+
+export function nextQuestion(currentId, completed) {
+  const index = lessons.findIndex(item => item.id === currentId);
+  const ordered = [...lessons.slice(index + 1), ...lessons.slice(0, index)];
+  return ordered.find(item => !completed.includes(item.id) && available(item, completed));
+}
