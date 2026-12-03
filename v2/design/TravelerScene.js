@@ -1,5 +1,5 @@
 import React from "react";
-import {ImageBackground,Pressable,StyleSheet,Text,View} from "react-native";
+import {Image,Pressable,StyleSheet,Text,useWindowDimensions,View} from "react-native";
 
 const scenes=[
   require("../assets/traveler-room.jpg"),
@@ -8,26 +8,28 @@ const scenes=[
 ];
 
 export default function TravelerScene({tab,title,detail,action,onPress,ready}){
-  return <View style={s.frame}>
-    <ImageBackground imageStyle={{width:"100%",height:"100%"}} source={scenes[tab]} resizeMode="cover" style={[s.scene,tab===0&&s.room]}>
-      <View pointerEvents="none" style={s.inlay}/>
-      <View style={s.legend}>
+  const {height}=useWindowDimensions();
+  const home=tab===0;
+  return <View style={[s.frame,!home&&s.compact]}>
+    <Image accessible={false} source={scenes[tab]} resizeMode="cover"
+      style={home?[s.panorama,{height:Math.min(172,Math.max(84,height*.19))}]:s.thumbnail}/>
+    <View style={[s.caption,!home&&s.side]}>
+      <View style={s.text}>
         <Text style={s.detail}>{detail}</Text>
         <Text accessibilityRole="header" style={s.title}>{title}</Text>
-        {action&&<Pressable accessibilityRole="button" disabled={!ready} accessibilityLabel={action}
-          onPress={onPress} style={({pressed})=>[s.button,pressed&&s.pressed]}>
-          <Text style={s.glyph} accessible={false}>✧</Text><Text style={s.action}>{action}</Text>
-        </Pressable>}
       </View>
-    </ImageBackground>
+      {action&&<Pressable accessibilityRole="button" disabled={!ready} accessibilityLabel={action}
+        onPress={onPress} style={({pressed})=>[s.button,pressed&&s.pressed]}>
+        <Text accessible={false} style={s.glyph}>✧</Text><Text style={s.action}>{action}</Text>
+      </Pressable>}
+    </View>
   </View>;
 }
 const s=StyleSheet.create({
-  frame:{borderWidth:1,borderColor:"#917351",backgroundColor:"#191e32",borderRadius:20,overflow:"hidden"},
-  scene:{minHeight:155,justifyContent:"flex-end",paddingTop:66},room:{minHeight:286,paddingTop:132},
-  inlay:{position:"absolute",top:7,left:7,right:7,bottom:7,borderWidth:1,borderColor:"rgba(244,211,147,.54)",borderRadius:13},
-  legend:{margin:8,paddingVertical:12,paddingHorizontal:16,gap:4,backgroundColor:"rgba(18,22,36,.89)",borderRadius:11,alignItems:"flex-start"},
-  detail:{fontSize:14,color:"#edcd8d"},title:{fontSize:30,color:"#fff6dc",fontFamily:"serif"},
-  button:{marginTop:5,paddingHorizontal:17,minHeight:44,borderRadius:9,backgroundColor:"#f2d29a",flexDirection:"row",gap:10,alignItems:"center",borderWidth:1,borderColor:"#ffe9ba"},
-  glyph:{color:"#47301e",fontSize:23},action:{fontSize:16,color:"#312b30",fontWeight:"700"},pressed:{opacity:.82}
+  frame:{borderWidth:1,borderColor:"#897556",backgroundColor:"#202b39",borderRadius:16,overflow:"hidden"},
+  panorama:{width:"100%"},compact:{flexDirection:"row-reverse",alignItems:"stretch"},thumbnail:{width:"28%",minHeight:78,alignSelf:"stretch"},
+  caption:{paddingHorizontal:15,paddingVertical:11,flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:9,borderTopWidth:1,borderColor:"#806f54"},
+  side:{flex:1,borderTopWidth:0},text:{flexGrow:1,flexShrink:1,minWidth:135,gap:2},detail:{fontSize:14,color:"#e4c899"},title:{fontSize:24,color:"#fff6dc",fontFamily:"serif"},
+  button:{paddingHorizontal:13,minHeight:44,borderRadius:9,backgroundColor:"#f2d29a",flexDirection:"row",gap:7,alignItems:"center"},
+  glyph:{color:"#47301e",fontSize:21},action:{fontSize:16,color:"#312b30",fontWeight:"700"},pressed:{opacity:.82}
 });

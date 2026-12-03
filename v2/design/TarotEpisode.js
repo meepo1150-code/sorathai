@@ -1,5 +1,5 @@
 import React,{useState} from "react";
-import {Image,ImageBackground,Modal,Pressable,ScrollView,StyleSheet,Text,View} from "react-native";
+import {Image,ImageBackground,Modal,Pressable,ScrollView,StyleSheet,Text,useWindowDimensions,View} from "react-native";
 import {Entrance} from "./Almanac";
 
 import {observations,observationCount} from "../content/observations.mjs";
@@ -15,7 +15,17 @@ function Action({children,onPress,quiet,disabled}){
 }
 function Spread({date,th}){
  const positions=th?["สิ่งที่พามาถึงวันนี้","สิ่งที่อยู่ตรงหน้า","ก้าวที่ลองได้"]:["What brought me here","What is present","A step to try"];
- return <View style={s.stack}>{cardsFor(date).map((card,i)=><View key={positions[i]} style={s.page}><Text style={s.gold}>{positions[i]}</Text><Text style={s.title}>{card[th?0:1]}</Text><Text style={s.body}>{card[th?2:3]}</Text></View>)}</View>;
+ const [selected,choose]=useState(0);
+ const cards=cardsFor(date),card=cards[selected];
+ return <View style={s.spread}>
+   <View style={s.positions}>{cards.map((item,i)=><Pressable key={item[1]} accessibilityRole="button"
+     accessibilityState={{selected:selected===i}} accessibilityLabel={positions[i]} onPress={()=>choose(i)}
+     style={[s.position,selected===i&&s.current]}>
+       <Text style={[s.positionText,selected===i&&s.currentText]}>{positions[i]}</Text>
+   </Pressable>)}</View>
+   <CardFace key={card[1]} card={card} th={th}/>
+   <Text accessibilityLiveRegion="polite" style={s.body}>{card[th?2:3]}</Text>
+ </View>;
 }
 export function ReadingJournal({book,locale}){
  const th=locale==="th", days=readingDays(book);
@@ -52,11 +62,14 @@ export default function TarotEpisode({active,setActive,date,locale,book,save,own
    try{if(!owned)await claim();setHint(false);update({stage:"door",observed:true})}catch{setHint("error")}finally{setBusy(false)}
  }
  const old=Object.keys(book.days).filter(d=>d<date&&book.days[d]?.choice!=null).sort().pop();
+ const {height}=useWindowDimensions();
+ const scenic=["wake","market","end"].includes(stage);
+ const pictureHeight=scenic?Math.max(100,Math.min(206,height*.25)):64;
  const inRoom=["wake","topic","draw","reading"].includes(stage);
  const location=inRoom?say("ห้องพักนักเดินทาง","Traveler’s room"):stage==="end"?say("สวนหลังม่าน","Hidden courtyard"):say("ตลาดไพ่ยามค่ำ","Twilight card market");
- return <Modal visible={open} transparent animationType="none" onRequestClose={close}><View style={s.shade}><View style={s.sheet}><ScrollView keyboardShouldPersistTaps="handled">
- <ImageBackground imageStyle={{width:"100%",height:"100%"}} resizeMode="cover" style={s.art} source={stage==="end"?require("../assets/observatory.jpg"):inRoom?require("../assets/traveler-room.jpg"):require("../assets/twilight-reader.jpg")}>
-   <View pointerEvents="none" style={s.inlay}/><View style={s.top}>
+ return <Modal visible={open} transparent animationType="none" onRequestClose={close}><View style={s.shade}><View style={s.sheet}><ScrollView key={stage} keyboardShouldPersistTaps="handled">
+ <ImageBackground imageStyle={{width:"100%",height:"100%"}} resizeMode="cover" style={[s.art,{height:pictureHeight}]} source={stage==="end"?require("../assets/observatory.jpg"):inRoom?require("../assets/traveler-room.jpg"):require("../assets/twilight-reader.jpg")}>
+   <View pointerEvents="none" style={s.inlay}/><View style={[s.top,!scenic&&s.ribbon]}>
      <Text style={s.location}>{location}</Text><Pressable accessibilityRole="button" accessibilityLabel={say("ปิด","Close")} onPress={close} style={s.close}><Text style={s.cross}>×</Text></Pressable>
    </View>
  </ImageBackground>
@@ -74,4 +87,6 @@ export default function TarotEpisode({active,setActive,date,locale,book,save,own
  {stage==="end"&&<><Text style={s.title}>{say("สวนหลังม่าน","The hidden courtyard")}</Text><Text style={s.body}>{say("ม่านเปิดออก โคมไฟสะท้อนในอ่างน้ำ ฉันเห็นเงาตัวเองอยู่ข้างดาว และจดคำถามกลับไปหนึ่งข้อ","The curtain parts. Lanterns shimmer in a pool. I see my reflection beside the stars and take one question home.")}</Text><Text style={s.gold}>{[say("ถ้าฉันเชื่อสิ่งที่สังเกตเอง วันนี้จะลองทำอะไร","What could I try if I trusted my observation?"),say("อะไรอยู่ในมือฉันแล้ว แม้จะยังไม่มั่นใจ","What is already in my hands despite my doubts?"),say("วันนี้ฉันอยากฟังเรื่องของใครให้จบ","Whose story would I like to hear in full?")][choice]}</Text><Text style={s.body}>{date} · {card[th?0:1]} · {names[topic]}</Text><Action quiet onPress={()=>next("reading")}>{say("อ่านไพ่และแวะร้านอีกครั้ง","Revisit my reading and the stall")}</Action><Action onPress={()=>{close();onMap()}}>{say("กลับแผนที่ดาว","Return to the star map")}</Action></>}
  </Entrance></ScrollView></View></View></Modal>;
 }
-const s=StyleSheet.create({journal:{backgroundColor:"#192936",padding:18,borderRadius:18,gap:10},page:{backgroundColor:"#263949",padding:12,borderRadius:10,gap:4},shade:{flex:1,backgroundColor:"rgba(10,16,28,.83)",alignItems:"center",justifyContent:"center",paddingHorizontal:12,paddingVertical:32},sheet:{maxHeight:"100%",width:"100%",maxWidth:480,backgroundColor:"#1d2639",borderRadius:20,borderWidth:1,borderColor:"#aa8c61",overflow:"hidden",flexShrink:1},pad:{padding:16,gap:12},top:{padding:13,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},stack:{gap:12,padding:18},gold:{color:"#f1d296",fontSize:15},body:{color:"#f2ecdf",fontSize:17,lineHeight:27},title:{fontFamily:"serif",fontSize:26,color:"#fff1ca"},art:{width:"100%",aspectRatio:1.65,overflow:"hidden",backgroundColor:"#182335",borderBottomWidth:1,borderColor:"#97794e"},inlay:{position:"absolute",top:7,right:7,bottom:7,left:7,borderWidth:1,borderColor:"rgba(245,215,159,.55)",borderRadius:10},location:{color:"#ffe4ac",fontSize:15,paddingHorizontal:12,paddingVertical:6,backgroundColor:"#1a2335",borderRadius:8},close:{alignItems:"center",justifyContent:"center",width:44,height:44,borderRadius:22,backgroundColor:"#1a2335",borderWidth:1,borderColor:"#b59c74"},cross:{fontSize:25,color:"#ffedc8"},relic:{width:88,height:88,borderRadius:12,alignSelf:"center"},action:{backgroundColor:"#efce91",borderRadius:12,minHeight:44,paddingVertical:10,paddingHorizontal:15,alignItems:"center",justifyContent:"center"},quiet:{backgroundColor:"#334253"},actionText:{color:"#34291f",fontSize:16,fontWeight:"600"},light:{color:"#fff3de"}});
+const s=StyleSheet.create({
+ spread:{padding:12,gap:12,borderWidth:1,borderColor:"#766c55",borderRadius:12,backgroundColor:"#243444"},
+ positions:{flexDirection:"row",flexWrap:"wrap",gap:4},position:{flexGrow:1,flexBasis:74,minHeight:44,alignItems:"center",justifyContent:"center",padding:5,backgroundColor:"#344454",borderRadius:8},current:{backgroundColor:"#f0d3a0"},positionText:{color:"#f5ebd6",fontSize:14,textAlign:"center"},currentText:{color:"#2c2d32",fontWeight:"700"},ribbon:{paddingVertical:9,backgroundColor:"rgba(17,26,39,.65)"},journal:{backgroundColor:"#192936",padding:18,borderRadius:18,gap:10},page:{backgroundColor:"#263949",padding:12,borderRadius:10,gap:4},shade:{flex:1,backgroundColor:"rgba(10,16,28,.83)",alignItems:"center",justifyContent:"center",paddingHorizontal:12,paddingVertical:32},sheet:{maxHeight:"100%",width:"100%",maxWidth:480,backgroundColor:"#1d2639",borderRadius:20,borderWidth:1,borderColor:"#aa8c61",overflow:"hidden",flexShrink:1},pad:{padding:16,gap:12},top:{padding:13,flexDirection:"row",justifyContent:"space-between",alignItems:"center"},stack:{gap:12,padding:18},gold:{color:"#f1d296",fontSize:15},body:{color:"#f2ecdf",fontSize:17,lineHeight:27},title:{fontFamily:"serif",fontSize:26,color:"#fff1ca"},art:{width:"100%",overflow:"hidden",backgroundColor:"#182335",borderBottomWidth:1,borderColor:"#97794e"},inlay:{position:"absolute",top:7,right:7,bottom:7,left:7,borderWidth:1,borderColor:"rgba(245,215,159,.55)",borderRadius:10},location:{color:"#ffe4ac",fontSize:15,paddingHorizontal:12,paddingVertical:6,backgroundColor:"#1a2335",borderRadius:8},close:{alignItems:"center",justifyContent:"center",width:44,height:44,borderRadius:22,backgroundColor:"#1a2335",borderWidth:1,borderColor:"#b59c74"},cross:{fontSize:25,color:"#ffedc8"},relic:{width:88,height:88,borderRadius:12,alignSelf:"center"},action:{backgroundColor:"#efce91",borderRadius:12,minHeight:44,paddingVertical:10,paddingHorizontal:15,alignItems:"center",justifyContent:"center"},quiet:{backgroundColor:"#334253"},actionText:{color:"#34291f",fontSize:16,fontWeight:"600"},light:{color:"#fff3de"}});
