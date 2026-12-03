@@ -2,15 +2,7 @@ import React,{useState} from "react";
 import {Image,Modal,Pressable,ScrollView,StyleSheet,Text,View} from "react-native";
 import {Entrance} from "./Almanac";
 
-const deck=[
- ["ตะเกียง","The Lantern","มองให้เห็นก้าวถัดไป","Light the next step"],
- ["กุญแจ","The Key","ลองเปิดทางที่ยังไม่เคยลอง","Try an unopened door"],
- ["สะพาน","The Bridge","หาจุดที่สองฝั่งพบกันได้","Find where two sides meet"],
- ["กระจก","The Mirror","กลับมาฟังเสียงของตัวเอง","Listen to your own voice"],
- ["เมล็ดดาว","The Star Seed","ให้เวลากับสิ่งที่เพิ่งเริ่ม","Give a beginning time"],
- ["เข็มทิศ","The Compass","เลือกทิศที่อยากเดิน","Choose a direction"],
- ["คลื่น","The Tide","สังเกตจังหวะก่อนขยับ","Notice the rhythm before moving"]
-];
+import {cardsFor,canSpread,readingDays} from "../content/travelCards.mjs";
 const reflections=[
  ["เลือกงานหนึ่งชิ้นที่คุณอยากขยับ แล้วนึกถึงก้าวที่เล็กที่สุดที่จะทำวันนี้","Pick one task you want to move forward. What is the smallest step you can take today?"],
  ["นึกถึงสิ่งที่กำลังอยากซื้อ อะไรคือเหตุผลที่มันมีค่าสำหรับคุณ","Picture something you want to buy. What makes it valuable to you?"],
@@ -19,11 +11,24 @@ const reflections=[
 function Action({children,onPress,quiet,disabled}){
  return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.action,quiet&&s.quiet,disabled&&{opacity:0.6}]}><Text style={[s.actionText,quiet&&s.light]}>{children}</Text></Pressable>;
 }
+function Spread({date,th}){
+ const positions=th?["สิ่งที่พามาถึงวันนี้","สิ่งที่อยู่ตรงหน้า","ก้าวที่ลองได้"]:["What brought me here","What is present","A step to try"];
+ return <View style={s.stack}>{cardsFor(date).map((card,i)=><View key={positions[i]} style={s.page}><Text style={s.gold}>{positions[i]}</Text><Text style={s.title}>{card[th?0:1]}</Text><Text style={s.body}>{card[th?2:3]}</Text></View>)}</View>;
+}
+export function ReadingJournal({book,locale}){
+ const th=locale==="th", days=readingDays(book);
+ const [selected,select]=useState(null),entry=book.days[selected];
+ const names=th?["การงาน","การเงิน","ความรัก"]:["Work","Money","Love"];
+ return <View style={s.journal}><Text style={s.title}>{th?"สมุดฝึกอ่านไพ่":"Card journal"}</Text>
+ <Text style={s.gold}>{canSpread(book)?(th?"ปลดล็อกการอ่านสามใบแล้ว":"Three-card reading unlocked"):(th?"ฝึกอีก "+(3-days.length)+" วันเพื่อเปิดไพ่สามใบ":"Practice on "+(3-days.length)+" more days to unlock a three-card reading")}</Text>
+ {days.map(date=><View key={date}><Action quiet onPress={()=>select(selected===date?null:date)}>{date} · {cardsFor(date)[0][th?0:1]} · {names[book.days[date].topic]}</Action>
+ {selected===date && entry && <View style={s.page}><Text style={s.body}>{reflections[entry.topic][th?0:1]}</Text>{entry.spread?<Spread date={date} th={th}/>:<Text style={s.gold}>{cardsFor(date)[0][th?2:3]}</Text>}</View>}</View>)}</View>;
+}
 export default function TarotEpisode({active,setActive,date,locale,book,save,owned,claim,onMap,ready,showEntry}){
  const th=locale==="th",say=(a,b)=>th?a:b;
  const [hint,setHint]=useState(false),[busy,setBusy]=useState(false);
  const today=book.days[date],stage=today?.stage||"wake",topic=today?.topic??0;
- const card=deck[((Math.floor(Date.parse(date+"T00:00:00Z")/86400000)%7)+7)%7];
+ const card=cardsFor(date)[0];
  const update=patch=>{setActive(true);save(prev=>({...prev,seen:date,days:{...prev.days,[date]:{...prev.days[date],...patch}}}));};
  const close=()=>{save(prev=>({...prev,seen:date}));setActive(false)};
  const open=active===true || (active===null&&ready&&book.seen!==date);
@@ -45,11 +50,11 @@ export default function TarotEpisode({active,setActive,date,locale,book,save,own
  <Image resizeMode="cover" style={s.art} source={stage==="end"?require("../assets/observatory.jpg"):["wake","topic","reading"].includes(stage)?require("../assets/celestial.jpg"):require("../assets/twilight-reader.jpg")}/>
  {stage==="wake"&&<><Text style={s.title}>{say("วันนี้จะเป็นยังไงบ้างนะ","What might today bring?")}</Text><Text style={s.body}>{say("ฉันวางสมุดเดินทางลงข้างเตียง ไพ่ใบหนึ่งยังคว่ำอยู่ตรงหน้า","I lay my journal beside the bed. One card waits face down.")}</Text><Action onPress={()=>next("topic")}>{say("พลิกไพ่ของฉัน","Turn my card")}</Action></>}
  {stage==="topic"&&<><Text style={s.title}>{say("วันนี้ฉันอยากถามเรื่อง…","Today I want to ask about…")}</Text>{names.map((n,i)=><Action key={n} onPress={()=>update({stage:"reading",topic:i,read:true})}>{n}</Action>)}</>}
- {stage==="reading"&&<><Text style={s.gold}>{names[topic]} · {date}</Text><Text style={s.title}>{card[th?0:1]}</Text><Text style={s.body}>{card[th?2:3]} · {reflections[topic][th?0:1]}</Text><Text style={s.gold}>{say("บันทึกไพ่วันนี้แล้ว","Today’s card recorded")} · 10 XP</Text><Action onPress={()=>next("market")}>{say("เดินไปตลาดไพ่","Walk to the market")}</Action></>}
+ {stage==="reading"&&<><Text style={s.gold}>{names[topic]} · {date}</Text><Text style={s.title}>{card[th?0:1]}</Text><Text style={s.body}>{card[th?2:3]} · {reflections[topic][th?0:1]}</Text><Text style={s.gold}>{say("บันทึกไพ่วันนี้แล้ว","Today’s card recorded")} · 10 XP</Text>{today.spread?<Spread date={date} th={th}/>:canSpread(book)?<Action quiet onPress={()=>update({spread:true})}>{say("วางไพ่สามใบกับริน","Lay three cards with Rin")}</Action>:<Text style={s.gold}>{say("ฝึกอ่านไพ่","Reading practice")} · {readingDays(book).length}/3</Text>}<Action onPress={()=>next("market")}>{say("เดินไปตลาดไพ่","Walk to the market")}</Action></>}
  {stage==="market"&&<><Text style={s.title}>{say("ร้านของแม่หมอริน","Rin’s card stall")}</Text><Text style={s.body}>{old?say("“คราวก่อนเจ้าบอกว่า ‘"+lines[book.days[old].choice]+"’ วันนี้ล่ะ?”","“Last time you said ‘"+lines[book.days[old].choice]+"’. What about today?”"):say("ฉันเลิกม่านขึ้น แม่หมอรินเงยหน้าจากสำรับ “นั่งสิ วันนี้เจ้ามาหาข้าด้วยเรื่องอะไร?”","I lift the curtain. Rin looks up from her deck. “Sit down. What brings you here?”")}</Text>{lines.map((n,i)=><Action key={n} quiet onPress={()=>update({stage:"puzzle",choice:i})}>{n}</Action>)}</>}
  {stage==="puzzle"&&<><Text style={s.body}>{replies[choice]}</Text><Text style={s.title}>{say("บนไพ่มีถ้วยวางข้างประตูที่ปิดอยู่ ฉันจะตอบว่า…","The card shows a cup beside a closed door. I answer…")}</Text><Action disabled={busy||!ready} onPress={solve}>{say("ฉันเห็นประตูปิดอยู่","I see a closed door")}</Action><Action quiet disabled={busy} onPress={()=>setHint(true)}>{say("ชีวิตกำลังเปลี่ยนแน่ ๆ","A life change is certain")}</Action>{hint&&<Text accessibilityLiveRegion="polite" style={s.gold}>{hint==="error"?say("บันทึกไม่สำเร็จ ลองอีกครั้ง","Could not save. Try again."):say("“นั่นคือความหมายที่เจ้าเติมเอง ลองบอกสิ่งที่วาดอยู่บนไพ่”","“That is your interpretation. Try naming something drawn on the card.”")}</Text>}</>}
  {stage==="door"&&<><Text style={s.title}>{say("ไพ่ประตูสนธยา","Twilight card")}</Text><Image source={require("../assets/relic-1.jpg")} style={s.relic}/><Text style={s.body}>{say("รินชี้ไปที่ซุ้มด้านหลัง ฉันยกไพ่ในมือขึ้น ลายบานประตูบนไพ่ตรงกับช่องที่ซุ้มพอดี","Rin points to the archway. The doorway on my card fits its empty slot.")}</Text><Action onPress={()=>next("end")}>{say("ใช้ไพ่เปิดซุ้มประตู","Use my card to open the arch")}</Action></>}
  {stage==="end"&&<><Text style={s.title}>{say("สวนหลังม่าน","The hidden courtyard")}</Text><Text style={s.body}>{say("ม่านเปิดออก โคมไฟสะท้อนในอ่างน้ำ ฉันเห็นเงาตัวเองอยู่ข้างดาว และจดคำถามกลับไปหนึ่งข้อ","The curtain parts. Lanterns shimmer in a pool. I see my reflection beside the stars and take one question home.")}</Text><Text style={s.gold}>{[say("ถ้าฉันเชื่อสิ่งที่สังเกตเอง วันนี้จะลองทำอะไร","What could I try if I trusted my observation?"),say("อะไรอยู่ในมือฉันแล้ว แม้จะยังไม่มั่นใจ","What is already in my hands despite my doubts?"),say("วันนี้ฉันอยากฟังเรื่องของใครให้จบ","Whose story would I like to hear in full?")][choice]}</Text><Text style={s.body}>{date} · {card[th?0:1]} · {names[topic]}</Text><Action quiet onPress={()=>next("reading")}>{say("อ่านไพ่และแวะร้านอีกครั้ง","Revisit my reading and the stall")}</Action><Action onPress={()=>{close();onMap()}}>{say("กลับแผนที่ดาว","Return to the star map")}</Action></>}
  </Entrance></ScrollView></View></View></Modal></>;
 }
-const s=StyleSheet.create({shade:{flex:1,backgroundColor:"rgba(10,16,28,.83)",alignItems:"center",justifyContent:"center",paddingHorizontal:12,paddingVertical:32},sheet:{maxHeight:"100%",width:"100%",maxWidth:480,backgroundColor:"#182735",borderRadius:20,borderWidth:1,borderColor:"#aa8c61",overflow:"hidden",flexShrink:1},pad:{padding:16,gap:12},top:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},stack:{gap:12},gold:{color:"#f1d296",fontSize:15},body:{color:"#f2ecdf",fontSize:17,lineHeight:27},title:{fontFamily:"serif",fontSize:26,color:"#fff1ca"},art:{width:"100%",height:155,borderRadius:12},relic:{width:88,height:88,borderRadius:12,alignSelf:"center"},action:{backgroundColor:"#efce91",borderRadius:12,minHeight:44,paddingVertical:10,paddingHorizontal:15,alignItems:"center",justifyContent:"center"},quiet:{backgroundColor:"#334253"},actionText:{color:"#34291f",fontSize:16,fontWeight:"600"},light:{color:"#fff3de"}});
+const s=StyleSheet.create({journal:{backgroundColor:"#192936",padding:18,borderRadius:18,gap:10},page:{backgroundColor:"#263949",padding:12,borderRadius:10,gap:4},shade:{flex:1,backgroundColor:"rgba(10,16,28,.83)",alignItems:"center",justifyContent:"center",paddingHorizontal:12,paddingVertical:32},sheet:{maxHeight:"100%",width:"100%",maxWidth:480,backgroundColor:"#182735",borderRadius:20,borderWidth:1,borderColor:"#aa8c61",overflow:"hidden",flexShrink:1},pad:{padding:16,gap:12},top:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},stack:{gap:12},gold:{color:"#f1d296",fontSize:15},body:{color:"#f2ecdf",fontSize:17,lineHeight:27},title:{fontFamily:"serif",fontSize:26,color:"#fff1ca"},art:{width:"100%",height:155,borderRadius:12},relic:{width:88,height:88,borderRadius:12,alignSelf:"center"},action:{backgroundColor:"#efce91",borderRadius:12,minHeight:44,paddingVertical:10,paddingHorizontal:15,alignItems:"center",justifyContent:"center"},quiet:{backgroundColor:"#334253"},actionText:{color:"#34291f",fontSize:16,fontWeight:"600"},light:{color:"#fff3de"}});

@@ -11,7 +11,7 @@ import {awardFor} from "./progression/progression.mjs";
 
 import {DailyOracle} from "./design/DailyOracle";
 import {QuestGate,Relic,Vault} from "./design/Observatory";
-import TarotEpisode from "./design/TarotEpisode";
+import TarotEpisode,{ReadingJournal} from "./design/TarotEpisode";
 import {StarJourney} from "./design/StarJourney";
 import {colors,Entrance,LessonTile,SkyCard} from "./design/Almanac";
 const palette={paper:colors.paper,ink:colors.ink,green:colors.navy,soft:"#eae5db",line:colors.line};
@@ -192,7 +192,7 @@ function Screen({user}){
       </Pressable>}</Panel></>:
       <><Sections selected={atlasSection} onSelect={setAtlasSection} labels={locale==="th"?["แผนที่ดาว","บทเรียน"]:["Star map","Lessons"]}/>{atlasSection===0?<><Button label={locale==="th"?"เดินทางไปตลาดไพ่ยามค่ำ":"Travel to the twilight market"} onPress={()=>setEpisode(true)}/><StarJourney {...journey}/></>:<View style={s.tiles}>{lessons.map(tile)}</View>}</>)}
     {tab===2 && <><Sections selected={profileSection} onSelect={setProfileSection} labels={locale==="th"?["นักสำรวจ","วันเกิด","บัญชี"]:["Explorer","Birth date","Account"]}/>
-      {profileSection===0 && (ready?<><StarJourney {...journey} compact/><Vault {...journey}/></>:<Text>{t.loading}</Text>)}
+      {profileSection===0 && (ready?<><StarJourney {...journey} compact/><ReadingJournal book={book} locale={locale}/><Vault {...journey}/></>:<Text>{t.loading}</Text>)}
       {profileSection===2 && <AccountPanel client={accountClient} user={user} locale={locale} refresh={refreshAccount} Button={Button} styles={s}/>}
       {profileSection===1 && <View style={s.panel}>
       <Text style={s.h2}>{t.birth}</Text><TextInput style={s.input} accessibilityLabel={t.birth} placeholder="1994-03-20" value={dob} maxLength={10} onChangeText={value=>{birth(value);result(null);invalid(false);}}/>
