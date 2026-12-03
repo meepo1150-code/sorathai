@@ -2,15 +2,16 @@ import "react-native-url-polyfill/auto";
 import {createAccountClient,readProgress,submitAnswer} from "./account/client.mjs";
 import AccountPanel from "./account/AccountPanel";
 import React, {useEffect, useState} from "react";
-import {AppState, ImageBackground, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View} from "react-native";
+import {AppState, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View} from "react-native";
 import {SafeAreaProvider, SafeAreaView} from "react-native-safe-area-context";
 import Storage from "expo-sqlite/kv-store";
 import {foundations, dailySky} from "./engine/reading.mjs";
 import {lessons, available, complete, nextQuestion} from "./content/atlas.mjs";
-import {awardFor} from "./progression/progression.mjs";
+import {awardFor,levelForXP} from "./progression/progression.mjs";
 
 import {DailyOracle} from "./design/DailyOracle";
 import {QuestGate,Relic,Vault} from "./design/Observatory";
+import TravelerScene from "./design/TravelerScene";
 import MoonRoad from "./design/MoonRoad";
 import JadeWorkshop from "./design/JadeWorkshop";
 import TarotEpisode,{ReadingJournal} from "./design/TarotEpisode";
@@ -158,20 +159,20 @@ function Screen({user}){
   }
   const journey={xp,done,locale,openLesson};
   return <SafeAreaView style={s.screen}><StatusBar barStyle="light-content"/><View style={s.shell}>
-    <View style={s.headerLine}><View style={s.header}><View style={s.wordmark}><Text accessible={false} style={s.brandMark}>✦</Text><Text style={s.brand}>SORATHAI</Text></View>
+    <View style={s.headerLine}><View style={s.header}><View style={s.wordmark}><Text accessible={false} style={s.brandMark}>✦</Text><View><Text style={s.brand}>SORATHAI</Text><Text style={s.rank}>{t.level} {levelForXP(xp)}  ·  {xp} XP</Text></View></View>
     <Button label={locale==="en"?"ภาษาไทย":"English"} onPress={()=>{
       const next=locale==="en"?"th":"en";language(next);try{Storage.setItemSync("v2.language",next);}catch{diskOK(false);}
     }}/></View></View>
     <ScrollView key={tab===1 ? "atlas-"+(open || "list") : tab} contentContainerStyle={s.page} style={{flex:1}} keyboardShouldPersistTaps="handled">
     <Entrance key={String(tab)+"-"+open} style={s.content}>
-    <ImageBackground source={tab===1?require("./assets/observatory.jpg"):require("./assets/celestial.jpg")} style={s.banner} imageStyle={{opacity:0.4}}>
-      <Text style={s.bannerMeta}>{tab===0?new Intl.DateTimeFormat(locale,{dateStyle:"full"}).format(new Date(instant)):tab===1?t.passed+" · "+passed+"/"+lessons.length:xp+" XP"}</Text>
-      <Text accessibilityRole="header" style={s.bannerTitle}>{[t.today,t.atlas,t.me][tab]}</Text>
-    </ImageBackground>
+    <TravelerScene tab={tab} title={[t.today,t.atlas,t.me][tab]}
+      detail={tab===0?new Intl.DateTimeFormat(locale,{dateStyle:"full"}).format(new Date(instant)):tab===1?t.passed+" · "+passed+"/"+lessons.length:xp+" XP"}
+      action={tab===0&&homeSection===0?(book.days[date]?.stage==="end"?(locale==="th"?"เปิดสมุดเดินทาง":"Open travel journal"):book.days[date]?.read?(locale==="th"?"เดินทางต่อ":"Continue my journey"):(locale==="th"?"เปิดไพ่ของฉัน":"Draw my card")):null}
+      ready={ready} onPress={()=>setEpisode(true)}/>
     {cloudError && <Text accessibilityRole="alert">{locale==="th"?"ซิงก์ไม่สำเร็จ ลองโหลดความก้าวหน้าอีกครั้งที่หน้า ฉัน":"Sync failed. Retry from Me."}</Text>}
     {!disk && <Text accessibilityRole="alert">{t.storage}</Text>}
     <TarotEpisode key={date} active={episode} setActive={setEpisode} date={date} locale={locale} book={book} save={saveJournal} ready={ready}
-      owned={done.includes("tarot.observation")} claim={claimTwilight} showEntry={tab===0&&homeSection===0}
+      owned={done.includes("tarot.observation")} claim={claimTwilight}
       onMap={()=>{setStop("market");setJade(false);select(null);setAtlasSection(0);navigate(1);}}/>
     {tab===0 && <><Sections selected={homeSection} onSelect={setHomeSection} labels={locale==="th"?["ดวงวันนี้","ภารกิจ","ท้องฟ้า"]:["Horoscope","Quest","Sky"]}/>
       {homeSection===0 && <DailyOracle date={date} sky={sky} locale={locale}/>}
@@ -218,16 +219,16 @@ export default function App(){
   return <SafeAreaProvider><Screen key={user?.id || "guest"} user={user}/></SafeAreaProvider>;
 }
 const s=StyleSheet.create({
- content:{gap:14},headingRow:{gap:6},spread:{flexDirection:"row",alignItems:"baseline",justifyContent:"space-between"},headerLine:{backgroundColor:colors.cream,borderBottomWidth:1,borderColor:colors.line},wordmark:{flexDirection:"row",alignItems:"center",gap:10},brandMark:{fontSize:30,color:"#96703b"},
- desktopNav:{flexDirection:"row",gap:8},navItem:{flex:1,alignItems:"center",paddingVertical:4,borderRadius:14,minHeight:52,justifyContent:"center"},selectedNav:{backgroundColor:colors.navy},navText:{fontSize:13,color:colors.muted,fontWeight:"600"},selectedText:{color:colors.cream},
+ content:{gap:14},headingRow:{gap:6},spread:{flexDirection:"row",alignItems:"baseline",justifyContent:"space-between"},rank:{fontSize:13,color:"#ddc69d"},headerLine:{backgroundColor:"#182335",borderBottomWidth:1,borderColor:colors.line},wordmark:{flexDirection:"row",alignItems:"center",gap:10},brandMark:{fontSize:29,color:"#efce86",borderWidth:1,borderColor:"#9f8358",borderRadius:21,width:42,height:42,textAlign:"center",lineHeight:39},
+ desktopNav:{flexDirection:"row",gap:8},navItem:{flex:1,alignItems:"center",paddingVertical:4,borderRadius:14,minHeight:52,justifyContent:"center"},selectedNav:{backgroundColor:"#384256",borderBottomWidth:2,borderColor:"#dbbb7d"},navText:{fontSize:14,color:"#c6c6ce",fontWeight:"600"},selectedText:{color:"#ffe1a2"},
  heroGrid:{gap:16},columns:{flexDirection:"row"},reflect:{borderWidth:1,borderColor:"#d9cdbb",backgroundColor:"#efe8db",borderRadius:20,padding:23,justifyContent:"space-between",gap:18},tiles:{flexDirection:"row",gap:12,flexWrap:"wrap"},
  sectionHead:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},levelCard:{backgroundColor:colors.navy,borderRadius:18,padding:22,gap:4},levelName:{color:colors.gold,fontWeight:"600"},levelXp:{fontFamily:"serif",fontSize:36,color:colors.cream},levelCaption:{color:"#e1dacd"},success:{backgroundColor:"#e4eee3",padding:12,borderRadius:10,color:"#2b523a",fontWeight:"600"},quizProgress:{gap:7},progressTrack:{height:5,borderRadius:3,backgroundColor:palette.soft,overflow:"hidden"},progressFill:{height:"100%",backgroundColor:palette.green},
- screen:{flex:1,backgroundColor:"#182735"},shell:{flex:1,width:"100%",maxWidth:540,alignSelf:"center",backgroundColor:palette.paper},sections:{flexDirection:"row",borderRadius:15,padding:4,backgroundColor:"#e5e0d5",gap:3},sectionButton:{flex:1,minHeight:44,alignItems:"center",justifyContent:"center",paddingHorizontal:2,borderRadius:11},sectionActive:{backgroundColor:"#fffaf0"},sectionText:{fontSize:15,color:"#585464"},sectionSelected:{fontWeight:"700",color:"#282a41"},banner:{backgroundColor:"#182238",borderRadius:18,overflow:"hidden",padding:18,minHeight:99,justifyContent:"center",gap:4},bannerTitle:{fontSize:30,color:"#fff7df",fontFamily:"serif"},bannerMeta:{color:"#e8cd93",fontSize:14},navIcon:{fontSize:22,color:"#625c68"},header:{maxWidth:1152,width:"100%",alignSelf:"center",paddingHorizontal:22,paddingVertical:8,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
- brand:{fontSize:17,letterSpacing:4,fontWeight:"700",color:palette.ink},page:{paddingTop:14,paddingHorizontal:14,paddingBottom:24,maxWidth:1152,width:"100%",alignSelf:"center"},
+ screen:{flex:1,backgroundColor:"#182735"},shell:{flex:1,width:"100%",maxWidth:540,alignSelf:"center",backgroundColor:palette.paper},sections:{flexDirection:"row",borderRadius:15,padding:4,backgroundColor:"#e5e0d5",gap:3},sectionButton:{flex:1,minHeight:44,alignItems:"center",justifyContent:"center",paddingHorizontal:2,borderRadius:11},sectionActive:{backgroundColor:"#fffaf0"},sectionText:{fontSize:15,color:"#585464"},sectionSelected:{fontWeight:"700",color:"#282a41"},banner:{backgroundColor:"#182238",borderRadius:18,overflow:"hidden",padding:18,minHeight:99,justifyContent:"center",gap:4},bannerTitle:{fontSize:30,color:"#fff7df",fontFamily:"serif"},bannerMeta:{color:"#e8cd93",fontSize:14},navIcon:{fontSize:22,color:"#c0c2d0"},header:{maxWidth:1152,width:"100%",alignSelf:"center",paddingHorizontal:22,paddingVertical:8,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+ brand:{fontSize:17,letterSpacing:4,fontWeight:"700",color:"#fff4da"},page:{paddingTop:14,paddingHorizontal:14,paddingBottom:24,maxWidth:1152,width:"100%",alignSelf:"center"},
  title:{fontFamily:"serif",fontSize:39,color:palette.ink},meta:{color:"#485952",fontSize:14},h2:{fontSize:21,fontWeight:"600",color:palette.ink},
  panel:{backgroundColor:colors.cream,borderWidth:1,borderColor:palette.line,borderRadius:18,padding:22,gap:15},dark:{backgroundColor:palette.green},big:{fontFamily:"serif",fontSize:52,color:palette.paper},white:{color:palette.paper},
  rule:{color:palette.paper,borderTopWidth:1,borderColor:"#92A79C",paddingTop:12},row:{flexDirection:"row",flexWrap:"wrap",gap:8},
  quote:{fontFamily:"serif",fontSize:30,lineHeight:41,color:palette.ink},body:{fontSize:18,lineHeight:29,color:palette.ink},
  button:{paddingHorizontal:15,paddingVertical:12,minHeight:46,borderRadius:10,justifyContent:"center",backgroundColor:palette.soft},active:{backgroundColor:palette.green},action:{color:palette.ink,fontWeight:"600"},
- input:{minHeight:48,paddingHorizontal:12,borderWidth:1,borderColor:palette.line,borderRadius:8,color:palette.ink},nav:{backgroundColor:colors.cream,flexDirection:"row",justifyContent:"space-evenly",padding:10,borderTopWidth:1,borderColor:palette.line}
+ input:{minHeight:48,paddingHorizontal:12,borderWidth:1,borderColor:palette.line,borderRadius:8,color:palette.ink},nav:{backgroundColor:"#182335",flexDirection:"row",justifyContent:"space-evenly",padding:10,borderTopWidth:1,borderColor:palette.line}
 });
