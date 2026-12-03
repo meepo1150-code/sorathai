@@ -45,12 +45,12 @@ export default function MoonRoad({locale,date,book,save,stop,setStop,onMarket,on
   }
   return <View style={s.frame}>
     <View style={s.heading}><Text style={s.region}>{t("เส้นทางใต้แสงจันทร์","The Moon Road")}</Text><Text style={s.meta}>{t("ตราเมือง","Town seals")}  {Number(market)+Number(jade)} / 2</Text></View>
-    <ImageBackground source={require("../assets/moon-road.jpg")} resizeMode="stretch" style={s.map}>
+    <ImageBackground imageStyle={{width:"100%",height:"100%"}} source={require("../assets/moon-road.jpg")} resizeMode="contain" style={s.map}>
       {stops.map(item=>{
         const selected=item.id===spot.id;
         return <Pressable key={item.id} accessibilityRole="button" disabled={travelling} accessibilityLabel={item.name[lang]} accessibilityState={{selected}} onPress={()=>{setStop(item.id);setChoosing(false);}}
-          style={[s.pin,{left:item.x,top:item.y},selected&&s.selected]}>
-          <Text style={[s.symbol,selected&&s.dark]}>{item.icon}</Text>
+          style={[s.pin,{left:item.x,top:item.y}]}>
+          <View style={[s.disc,selected&&s.selected]}><Text style={[s.symbol,selected&&s.dark]}>{item.icon}</Text></View>
           <Text numberOfLines={1} adjustsFontSizeToFit style={[s.label,item.id==="camp"&&{top:-22}]}>{item.name[lang]}</Text>
         </Pressable>;
       })}
@@ -76,8 +76,8 @@ const s=StyleSheet.create({
   frame:{backgroundColor:"#122a31",borderRadius:20,overflow:"hidden",borderWidth:1,borderColor:"#766543"},
   heading:{paddingHorizontal:16,paddingVertical:12,flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:6},
   region:{fontSize:21,fontFamily:"serif",color:"#fff0c9"},meta:{fontSize:14,color:"#ebca8b"},
-  map:{width:"100%",aspectRatio:1.5,backgroundColor:"#16313a"},
-  pin:{position:"absolute",marginLeft:-23,marginTop:-23,width:46,height:46,borderRadius:23,alignItems:"center",justifyContent:"center",backgroundColor:"#152834",borderColor:"#dfbf77",borderWidth:2},
+  map:{width:"100%",aspectRatio:1.5,overflow:"hidden",backgroundColor:"#16313a"},
+  pin:{position:"absolute",marginLeft:-60,marginTop:-23,width:120,height:46,alignItems:"center"},disc:{width:46,height:46,borderRadius:23,alignItems:"center",justifyContent:"center",backgroundColor:"#152834",borderColor:"#dfbf77",borderWidth:2},
   traveler:{position:"absolute",marginLeft:-12,marginTop:-12,width:24,height:24,backgroundColor:"#fff2c5",borderRadius:12,alignItems:"center",justifyContent:"center"},spark:{color:"#855325",fontSize:16},
   selected:{backgroundColor:"#ffdd90",borderColor:"#fff8d7",borderWidth:3},symbol:{fontSize:24,color:"#ffdf98"},dark:{color:"#273238"},
   label:{position:"absolute",top:44,width:120,textAlign:"center",paddingVertical:2,color:"#fff5dc",backgroundColor:"#16272e",borderRadius:4,fontWeight:"600",fontSize:14},
