@@ -9,7 +9,7 @@ const scenes=[
 
 export default function TravelerScene({tab,title,detail,action,onPress,ready}){
   return <View style={s.frame}>
-    <ImageBackground source={scenes[tab]} resizeMode="cover" style={[s.scene,tab===0&&s.room]}>
+    <ImageBackground imageStyle={{width:"100%",height:"100%"}} source={scenes[tab]} resizeMode="cover" style={[s.scene,tab===0&&s.room]}>
       <View pointerEvents="none" style={s.inlay}/>
       <View style={s.legend}>
         <Text style={s.detail}>{detail}</Text>
