@@ -27,7 +27,7 @@ export default function TravelerScene({tab,title,detail,action,onPress,ready}){
 }
 const s=StyleSheet.create({
   frame:{borderWidth:1,borderColor:"#897556",backgroundColor:"#202b39",borderRadius:16,overflow:"hidden"},
-  panorama:{width:"100%"},compact:{flexDirection:"row-reverse",alignItems:"stretch"},thumbnail:{width:"28%",minHeight:78,alignSelf:"stretch"},
+  panorama:{width:"100%"},compact:{flexDirection:"row-reverse",alignItems:"stretch"},thumbnail:{width:"28%",height:84,alignSelf:"center"},
   caption:{paddingHorizontal:15,paddingVertical:11,flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:9,borderTopWidth:1,borderColor:"#806f54"},
   side:{flex:1,borderTopWidth:0},text:{flexGrow:1,flexShrink:1,minWidth:135,gap:2},detail:{fontSize:14,color:"#e4c899"},title:{fontSize:24,color:"#fff6dc",fontFamily:"serif"},
   button:{paddingHorizontal:13,minHeight:44,borderRadius:9,backgroundColor:"#f2d29a",flexDirection:"row",gap:7,alignItems:"center"},
