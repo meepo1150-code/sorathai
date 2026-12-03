@@ -19,3 +19,14 @@ export function cardsFor(date){
 export function canSpread(book){
   return readingDays(book).length>=3;
 }
+
+export function recordedCard(date,entry){
+  return deck.find(card=>card[1]===entry?.cardName) || cardsFor(date)[0];
+}
+
+export function drawDailyCard(book,date,position){
+  const entry=book.days[date];
+  if(entry?.stage!=="draw" || entry.read || !Number.isInteger(position) || position<0 || position>2)return book;
+  const cardName=cardsFor(date)[position][1];
+  return {...book,seen:date,days:{...book.days,[date]:{...entry,read:true,stage:"reading",cardName}}};
+}
