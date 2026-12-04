@@ -2,6 +2,7 @@ import React,{useState} from "react";
 import {Image,ImageBackground,Modal,Pressable,ScrollView,StyleSheet,Text,useWindowDimensions,View} from "react-native";
 import {Entrance} from "./Almanac";
 
+import {carriedLight,carryIntoReading} from "../content/lantern.mjs";
 import {observations,observationCount} from "../content/observations.mjs";
 import {CardTable,CardFace} from "./CardTable";
 import {cardsFor,canSpread,readingDays,recordedCard,drawDailyCard} from "../content/travelCards.mjs";
@@ -30,6 +31,7 @@ function Spread({date,th}){
 export function ReadingJournal({book,locale}){
  const th=locale==="th", days=readingDays(book);
  const [selected,select]=useState(null),entry=book.days[selected];
+ const archivedLight=entry?.lanternFrom && carriedLight(book,selected);
  const studied=observationCount(book),total=Object.keys(observations).length;
  const names=th?["การงาน","การเงิน","ความรัก"]:["Work","Money","Love"];
  return <View style={s.journal}><Text style={s.title}>{th?"สมุดฝึกอ่านไพ่":"Card journal"}</Text>
@@ -38,6 +40,7 @@ export function ReadingJournal({book,locale}){
  <Text style={s.body}>{studied===total?(th?"✦ ได้รับฉายา ดวงตาแห่งสนธยา":"✦ Title earned: Twilight Eye"):(th?"ฝึกจนครบทุกใบเพื่อรับฉายา ดวงตาแห่งสนธยา":"Study every card to earn the Twilight Eye title.")}</Text>
  {days.map(date=><View key={date}><Action quiet onPress={()=>select(selected===date?null:date)}>{date} · {recordedCard(date,book.days[date])[th?0:1]} · {names[book.days[date].topic]}</Action>
  {selected===date && entry && <View style={s.page}><CardFace card={recordedCard(date,entry)} th={th}/>
+ {archivedLight && <Text style={s.gold}>{archivedLight.name[th?0:1]} · {archivedLight.prompt[th?0:1]}</Text>}
  {entry.observed && <Text style={s.gold}>{(th?"บันทึกกับริน · ":"Rin’s field note · ")+observations[recordedCard(date,entry)[1]].detail[th?0:1]}</Text>}<Text style={s.body}>{reflections[entry.topic][th?0:1]}</Text>{entry.spread?<Spread date={date} th={th}/>:<Text style={s.gold}>{recordedCard(date,book.days[date])[th?2:3]}</Text>}</View>}</View>)}</View>;
 }
 export default function TarotEpisode({active,setActive,date,locale,book,save,owned,claim,onTravel,ready}){
@@ -52,6 +55,7 @@ export default function TarotEpisode({active,setActive,date,locale,book,save,own
  const close=()=>{save(prev=>({...prev,seen:date}));setActive(false)};
  const open=active===true || (active===null&&ready&&book.seen!==date);
  const names=th?["การงาน","การเงิน","ความรัก"]:["Work","Money","Love"];
+ const light=carriedLight(book,date);
  const choice=today?.choice??0;
  const lines=th?["ฉันอยากลองอ่านเอง","ฉันยังกังวลใจ","วันนี้แค่อยากแวะคุย"]:["Let me try reading","I feel uncertain","I came to talk"];
  const replies=th?["แม่หมอเลื่อนไพ่มาตรงหน้าฉัน “ก่อนอ่านความหมาย บอกข้าก่อนว่าเจ้าเห็นอะไร”","แม่หมอวางถ้วยอุ่นข้างมือฉัน “เมื่อใจกังวล เรามักเติมเรื่องลงในภาพ ลองมองแค่สิ่งที่อยู่ตรงหน้า”","แม่หมอหัวเราะเบา ๆ “เมื่อเช้ามีนักเดินทางเห็นไพ่ใบนี้แล้วเล่าไปไกล ลองช่วยข้าดูสิว่าเราเห็นอะไรจริง ๆ”"]:["She slides a card toward me. “Before you interpret, tell me what you actually see.”","She places a warm cup beside my hand. “Worry adds stories to pictures. Start with what is in front of you.”","She smiles. “A traveler spun a whole tale from this card this morning. Help me spot what is really there.”"];
@@ -87,10 +91,10 @@ export default function TarotEpisode({active,setActive,date,locale,book,save,own
    </View>
  </ImageBackground>
  <Entrance key={stage} style={s.stack}>
- {stage==="wake"&&<><Text style={s.title}>{say("วันนี้จะเป็นยังไงบ้างนะ","What might today bring?")}</Text><Text style={s.body}>{say("ฉันวางสมุดเดินทางลงข้างเตียง ไพ่สามใบวางคว่ำอยู่ตรงหน้า","I lay my journal beside the bed. Three cards wait face down.")}</Text><Action onPress={()=>next("topic")}>{say("ตั้งคำถามของฉัน","Set my question")}</Action></>}
+ {stage==="wake"&&<><Text style={s.title}>{say("วันนี้จะเป็นยังไงบ้างนะ","What might today bring?")}</Text><Text style={s.body}>{say("ฉันวางสมุดเดินทางลงข้างเตียง ไพ่สามใบวางคว่ำอยู่ตรงหน้า","I lay my journal beside the bed. Three cards wait face down.")}</Text>{light && <View style={s.page}><Text style={s.gold}>{say("แสงจากค่ายโคมดาว","A light from camp")} · {light.name[lang]}</Text><Text style={s.body}>{light.prompt[lang]}</Text><Action onPress={()=>save(prev=>carryIntoReading(prev,date))}>{say("พกแสงนี้ไปเปิดไพ่","Carry this light to my reading")}</Action></View>}<Action quiet={Boolean(light)} onPress={()=>next("topic")}>{say("ตั้งคำถามของฉัน","Set my question")}</Action></>}
  {stage==="topic"&&<><Text style={s.title}>{say("วันนี้ฉันอยากถามเรื่อง…","Today I want to ask about…")}</Text>{names.map((n,i)=><Action key={n} onPress={()=>update({stage:"draw",topic:i})}>{n}</Action>)}</>}
  {stage==="draw"&&<><Text style={s.gold}>{names[topic]}</Text><Text style={s.title}>{say("ใบไหนสะดุดตาฉัน","Which card draws me in?")}</Text><Text style={s.body}>{say("นึกถึงคำถาม แล้วแตะไพ่หนึ่งใบ","Hold your question in mind and tap one card.")}</Text><CardTable th={th} onDraw={position=>save(prev=>drawDailyCard(prev,date,position))}/></>}
- {stage==="reading"&&<><Text style={s.gold}>{names[topic]} · {date}</Text><CardFace card={card} th={th}/><Text style={s.body}>{card[th?2:3]} · {reflections[topic][th?0:1]}</Text><Text style={s.gold}>{say("บันทึกไพ่วันนี้แล้ว","Today’s card recorded")} · 10 XP</Text>{today.spread?<Spread date={date} th={th}/>:canSpread(book)?<Action quiet onPress={()=>update({spread:true})}>{say("วางไพ่สามใบกับริน","Lay three cards with Rin")}</Action>:<Text style={s.gold}>{say("ฝึกอ่านไพ่","Reading practice")} · {readingDays(book).length}/3</Text>}<Action onPress={()=>next("market")}>{say("เดินไปตลาดไพ่","Walk to the market")}</Action></>}
+ {stage==="reading"&&<><Text style={s.gold}>{names[topic]} · {date}</Text><CardFace card={card} th={th}/><Text style={s.body}>{card[th?2:3]} · {today.lanternFrom && light ? light.prompt[lang] : reflections[topic][lang]}</Text><Text style={s.gold}>{say("บันทึกไพ่วันนี้แล้ว","Today’s card recorded")} · 10 XP</Text>{today.spread?<Spread date={date} th={th}/>:canSpread(book)?<Action quiet onPress={()=>update({spread:true})}>{say("วางไพ่สามใบกับริน","Lay three cards with Rin")}</Action>:<Text style={s.gold}>{say("ฝึกอ่านไพ่","Reading practice")} · {readingDays(book).length}/3</Text>}<Action onPress={()=>next("market")}>{say("เดินไปตลาดไพ่","Walk to the market")}</Action></>}
  {stage==="market"&&<><Text style={s.title}>{say("ร้านของแม่หมอริน","Rin’s card stall")}</Text><Text style={s.body}>{old?say("“คราวก่อนเจ้าบอกว่า ‘"+lines[book.days[old].choice]+"’ วันนี้ล่ะ?”","“Last time you said ‘"+lines[book.days[old].choice]+"’. What about today?”"):say("ฉันเลิกม่านขึ้น แม่หมอรินเงยหน้าจากสำรับ “นั่งสิ วันนี้เจ้ามาหาข้าด้วยเรื่องอะไร?”","I lift the curtain. Rin looks up from her deck. “Sit down. What brings you here?”")}</Text>{lines.map((n,i)=><Action key={n} quiet onPress={()=>update({stage:"puzzle",choice:i})}>{n}</Action>)}</>}
  {stage==="puzzle"&&<><Text style={s.body}>{replies[choice]}</Text><CardFace card={card} th={th}/>
  <Text style={s.title}>{say("ฉันเห็นอะไรบนไพ่ใบนี้","What can I see on this card?")}</Text>
