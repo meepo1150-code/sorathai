@@ -2,8 +2,8 @@ import React,{useRef,useState} from "react";
 import {Text,TextInput,View} from "react-native";
 
 const labels={
-  en:{heading:"Account sync",email:"Email",password:"Password",enter:"Sign in",join:"Create account",leave:"Sign out",sync:"Refresh progress",verify:"Check your email to confirm, then sign in.",error:"Could not complete the request. Check your connection and account details.",guest:"Guest lessons stay on this device. Sign in to save new lessons to your account.",session:"Sign-in lasts until you close the app.",wait:"Please wait…"},
-  th:{heading:"ซิงก์บัญชี",email:"อีเมล",password:"รหัสผ่าน",enter:"เข้าสู่ระบบ",join:"สร้างบัญชี",leave:"ออกจากระบบ",sync:"โหลดความก้าวหน้าล่าสุด",verify:"เปิดอีเมลเพื่อยืนยันบัญชี แล้วกลับมาเข้าสู่ระบบ",error:"ทำรายการไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตและข้อมูลบัญชี",guest:"บทเรียนของผู้ใช้ทั่วไปเก็บในเครื่อง เข้าสู่ระบบเพื่อเก็บบทเรียนใหม่ในบัญชีของคุณ",session:"เมื่อปิดแอปแล้วเปิดใหม่ ต้องเข้าสู่ระบบอีกครั้ง",wait:"กำลังดำเนินการ…"}
+  en:{heading:"Account sync",email:"Email",password:"Password",enter:"Sign in",join:"Create account",leave:"Sign out",sync:"Refresh progress",verify:"Check your email to confirm, then sign in.",error:"Could not complete the request. Check your connection and account details.",guest:"Guest progress stays here when you sign in. Each profile keeps its own cards, lanterns and seals on this device. Only signed-in lessons and their XP sync.",session:"Sign-in lasts until you close the app.",wait:"Please wait…"},
+  th:{heading:"ซิงก์บัญชี",email:"อีเมล",password:"รหัสผ่าน",enter:"เข้าสู่ระบบ",join:"สร้างบัญชี",leave:"ออกจากระบบ",sync:"โหลดความก้าวหน้าล่าสุด",verify:"เปิดอีเมลเพื่อยืนยันบัญชี แล้วกลับมาเข้าสู่ระบบ",error:"ทำรายการไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตและข้อมูลบัญชี",guest:"เมื่อเข้าสู่ระบบ สมุดผู้เล่นทั่วไปยังอยู่ในเครื่อง ไพ่ โคม และตราแยกตามโปรไฟล์ ซิงก์เฉพาะบทเรียนและ XP ที่ได้ตอนเข้าบัญชี",session:"เมื่อปิดแอปแล้วเปิดใหม่ ต้องเข้าสู่ระบบอีกครั้ง",wait:"กำลังดำเนินการ…"}
 };
 export default function AccountPanel({client,user,locale,refresh,Button,styles}){
   const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[notice,setNotice]=useState("");

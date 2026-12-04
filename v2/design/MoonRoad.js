@@ -2,13 +2,15 @@ import React, {useEffect, useRef, useState} from "react";
 import {AccessibilityInfo, Animated, Easing, ImageBackground, Pressable, StyleSheet, Text, View} from "react-native";
 import {Entrance} from "./Almanac";
 
+import {chapterPage,hangLantern} from "../content/chapter.mjs";
+
 const stops = [
   {id:"market", x:"26%", y:"60%", icon:"☾", name:["ตลาดไพ่ยามค่ำ","Twilight market"], line:["ฉันเดินตามแสงโคมไปที่ร้านของริน ไพ่ในมือคือกุญแจไขประตูสวน","I follow the lanterns to Rin’s stall. The card in my hand is the key to her courtyard."], action:["ไปหาแม่หมอริน","Visit Rin"]},
   {id:"jade", x:"72%", y:"32%", icon:"◇", name:["โรงกลึงหยก","Jade workshop"], line:["เสียงเคาะหินดังมาจากริมคลอง เมฆทิ้งแม่พิมพ์กับรหัสของวันนี้ไว้ให้ฉัน","Stone rings out across the canal. Mek has left me a mould and today’s code."], action:["ไปหาช่างเมฆ","Visit Mek"]},
   {id:"camp", x:"64%", y:"79%", icon:"✦", name:["ค่ายโคมดาว","Starlight camp"], line:["ฉันเจอลานพักใต้ต้นสน ที่นี่มีที่แขวนโคมสำหรับนักเดินทางที่ผ่านทั้งสองเมือง","I find a clearing under the pines. Its boughs hold lanterns left by travelers from both towns."], action:["แขวนโคมที่ค่าย","Hang a camp lantern"]}
 ];
 const wishes = [["ความกล้า","Courage"],["ความสงบ","Calm"],["ความอยากรู้","Curiosity"]];
-export default function MoonRoad({locale,date,book,save,stop,setStop,onMarket,onJade}){
+export default function MoonRoad({locale,date,book,save,stop,setStop,onMarket,onJade,onJournal}){
   const lang=locale==="th"?0:1, t=(th,en)=>lang===0?th:en;
   const [choosing,setChoosing]=useState(false);
   const [travelling,setTravelling]=useState(false);
@@ -28,6 +30,7 @@ export default function MoonRoad({locale,date,book,save,stop,setStop,onMarket,on
   const lanterns=book.lanterns||{}, lit=wishes[lanterns[date]];
   const previous=Object.keys(lanterns).filter(day=>day<date).sort().pop();
   const previousWish=previous && wishes[lanterns[previous]];
+  const page=chapterPage(book,date);
   const locked=spot.id==="camp"&&!unlocked;
   function enter(){
     if(spot.id==="camp"){setChoosing(true);return;}
@@ -66,8 +69,12 @@ export default function MoonRoad({locale,date,book,save,stop,setStop,onMarket,on
         <Text style={s.clue}>{jade?"✓":"◇"}  {t("แกะตราหยกกับเมฆ","Carve a jade seal with Mek")}</Text>
         {previousWish&&<Text style={s.meta}>{t("โคมดวงก่อนของฉัน","My last lantern")} · {previousWish[lang]}</Text>}
       </View>}
-      {spot.id==="camp"&&lit?<Text accessibilityLiveRegion="polite" style={s.gold}>{t("✦ โคมของฉันสว่างแล้ว","✦ My lantern is glowing")} · {lit[lang]} · {t("สะสม","Collected")} {Object.keys(lanterns).length}</Text>:
-        spot.id==="camp"&&choosing&&unlocked?<><Text style={s.gold}>{t("พรุ่งนี้ฉันอยากพกอะไรติดตัวไป","What will I carry into tomorrow?")}</Text><View style={s.choices}>{wishes.map((wish,i)=><Pressable key={i} accessibilityRole="button" style={s.choice} onPress={()=>save(prev=>({...prev,lanterns:{...prev.lanterns,[date]:i}}))}><Text style={s.body}>{wish[lang]}</Text></Pressable>)}</View></>:
+      {spot.id==="camp"&&lit?<><Text accessibilityLiveRegion="polite" style={s.gold}>{t("✦ โคมของฉันสว่างแล้ว","✦ My lantern is glowing")} · {lit[lang]} · {t("สะสม","Collected")} {Object.keys(lanterns).length}</Text>
+        {page && <View style={s.clues}><Text accessibilityRole="header" style={s.title}>{t("บทที่ 1 — เส้นทางใต้แสงจันทร์","Chapter 1 — The Moon Road")}</Text>
+        <Text style={s.body}>{page.card[lang]} · {t("ตราหยก","Jade seal")} {page.seal} · {lit[lang]}</Text>
+        <Text style={s.body}>{t("พอกลับมาเปิดไพ่วันใหม่ แสงนี้จะฝากคำถามไว้ข้างเตียง","When you return for a new day’s card, this light will leave a question by your bed.")}</Text>
+        <Pressable accessibilityRole="button" onPress={onJournal} style={s.go}><Text style={s.goText}>{t("เก็บสมุดแล้วพัก","Close the day in my journal")}</Text></Pressable></View>}</>:
+        spot.id==="camp"&&choosing&&unlocked?<><Text style={s.gold}>{t("ฉันอยากให้แสงไหนช่วยตั้งคำถามเมื่อเปิดไพ่วันถัดไป","Which light will guide my next day’s question?")}</Text><View style={s.choices}>{wishes.map((wish,i)=><Pressable key={i} accessibilityRole="button" style={s.choice} onPress={()=>save(prev=>hangLantern(prev,date,i))}><Text style={s.body}>{wish[lang]}</Text></Pressable>)}</View></>:
         <Pressable accessibilityRole="button" accessibilityState={{disabled:locked||travelling}} disabled={locked||travelling} onPress={enter} style={({pressed})=>[s.go,locked&&s.off,pressed&&{opacity:.8}]}><Text style={s.goText}>{travelling?t("กำลังเดินทาง…","On the road…"):locked?t("เก็บตราทั้งสองเพื่อเปิดค่าย","Collect both seals to open camp"):spot.action[lang]}</Text></Pressable>}
     </Entrance>
   </View>;

@@ -16,3 +16,18 @@ Owner confirmed no V2 staging project exists yet. Apply database/001_learning.sq
 
 ### Current hosted/account milestone
 STAGING.md supersedes the prior provisioning notes. The internal Expo client integrates real sign-in and server-backed lesson progress. Hosted two-session synchronization passed. npm test passed 25 cases and Expo exported both native Hermes bundles. Run the Android staging preview workflow for a device build. Next gate: install on a device, register with an owned email, confirm the address, and verify sign-in/foreground refresh after switching accounts. Check iOS device behavior separately.
+
+## Chapter 1 — The Moon Road · 2026-12-04
+Mobile baseline 7281098; Sites baseline v20, c6b69c2. Both use the same chapter UI and content. The web preview uses its web storage adapter and web export dependencies. Native uses Expo SQLite.
+
+| Activity | Award and frequency | Use |
+| --- | --- | --- |
+| Draw today's card | 10 XP per local reading date | Three distinct dates open the interactive spread |
+| Complete any of six lessons | 25 XP per first completion | Collection and progression; Rin shares the observation lesson award |
+| Reach level 2 (40 XP) | First groove hint available during carving | Ask Mek before answering |
+| Carve the daily seal | One seal per date | Unlock camp with the courtyard discovery; reuse the seal for later hints |
+| Hang a lantern | One choice per date | Chapter page and a question offered on a later reading |
+
+Cloud Chromium QA used isolated browser storage, a 320 × 600 frame and desktop. Day one: draw, rest, reload, resume, switch language, Rin, incorrect observation, retry, courtyard, Mek, back from lesson, pass, carve, camp, chapter page. Final web build: from zero XP to camp, level-2 hint, simulated date rollover while open, carry Curiosity into the next reading (The Star Seed), skip ahead to December 10, select an independent question, unlock the three-position spread. The third position was selected in the UI. The clock and test controls exist only in a separate QA copy. Native and web Node suites passed 35/35 each. Expo export checked web and native bundles.
+
+Only authenticated lesson completion and its XP synchronize to staging. Other chapter progress is per-profile on the device. Optional copy into an empty local signed-in journal retains the guest original; independently tested empty/nonempty and repeat-copy behavior. Live guest → sign-in → sign-out → sign-in on this build and physical Android/iOS checks remain open. Do not treat a Hermes export as an installed app test.
