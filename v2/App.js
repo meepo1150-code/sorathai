@@ -12,6 +12,7 @@ import {awardFor,levelForXP} from "./progression/progression.mjs";
 import {DailyOracle} from "./design/DailyOracle";
 import {QuestGate,Relic,Vault} from "./design/Observatory";
 import TravelerScene from "./design/TravelerScene";
+import MoonTower from "./design/MoonTower";
 import MoonRoad from "./design/MoonRoad";
 import JadeWorkshop from "./design/JadeWorkshop";
 import TarotEpisode,{ReadingJournal} from "./design/TarotEpisode";
@@ -62,6 +63,7 @@ function Screen({user}){
   }
   const [homeSection,setHomeSection]=useState(0);
   const [stop,setStop]=useState("market");
+  const [tower,setTower]=useState(false);
   const [jade,setJade]=useState(false);
   const [atlasSection,setAtlasSection]=useState(0);
   const [profileSection,setProfileSection]=useState(0);
@@ -160,13 +162,14 @@ function Screen({user}){
     <Pressable key={i} accessibilityRole="button" accessibilityState={{selected:tab===i}} accessibilityLabel={name} onPress={()=>{if(i===1 && tab===1)select(null);navigate(i);}}
       style={({pressed})=>[s.navItem,tab===i && s.selectedNav,pressed&&{opacity:.7}]}>
       <Text accessible={false} style={[s.navIcon,tab===i&&s.selectedText]}>{["☀","✧","◈"][i]}</Text><Text style={[s.navText,tab===i&&s.selectedText]}>{name}</Text></Pressable>)}</View>;
-  function openLesson(item){setJade(false);setReward(null);select(item.id);feedback("");navigate(1);}
+  function openLesson(item){setTower(false);setJade(false);setReward(null);select(item.id);feedback("");navigate(1);}
   function tile(item){
     const prerequisite=lessons.find(l=>l.id===item.requires[0]);
     return <LessonTile key={item.id} lesson={item} locale={locale} done={done.includes(item.id)} locked={!available(item,done)}
       hint={prerequisite ? t.requires+" · "+prerequisite[locale][0] : ""} width="100%" onPress={()=>openLesson(item)}/>;
   }
   function travelTo(stop){
+    setTower(stop==="tower");
     select(null);
     if(stop==="journal"){setProfileSection(0);navigate(2);return;}
     setStop(stop);
@@ -196,7 +199,7 @@ function Screen({user}){
       onTravel={travelTo}/>
     {tab===0 && <><Sections selected={homeSection} onSelect={setHomeSection} labels={locale==="th"?["ดวงวันนี้","ภารกิจ","ท้องฟ้า"]:["Horoscope","Quest","Sky"]}/>
       {homeSection===0 && book.days[date]?.read && book.days[date].stage!=="reading" && <Button label={locale==="th"?"ดูผลไพ่วันนี้":"View today’s card"} onPress={()=>setEpisode("result")}/>}
-      {homeSection===0 && <DailyOracle date={date} sky={sky} locale={locale}/>}
+      {homeSection===0 && <DailyOracle key={date} ownsDial={Object.keys(book.moonStudies||{}).length>0} date={date} sky={sky} locale={locale}/>}
       {homeSection===1 && (ready?<QuestGate {...journey} onVault={()=>{setProfileSection(0);navigate(2);}}/>:<Text>{t.loading}</Text>)}
       {homeSection===2 && <>{sky && <SkyCard sky={sky} t={t} locale={locale}/>}
       <View style={s.reflect}><Text style={s.meta}>{t.reflection}</Text>
@@ -217,7 +220,7 @@ function Screen({user}){
       {done.includes(open) && <Pressable accessibilityRole="button" onPress={continueQuiz} style={[s.button,s.active]}>
         <Text style={[s.action,s.white]}>{jade && open==="numerology.digits"?(locale==="th"?"กลับโรงกลึงหยก":"Return to jade workshop"):next ? t.next : t.finish}</Text>
       </Pressable>}</Panel></>:
-      <><Sections selected={atlasSection} onSelect={setAtlasSection} labels={locale==="th"?["แผนที่ดาว","บทเรียน"]:["Star map","Lessons"]}/>{atlasSection===0?(jade?<JadeWorkshop key={date} date={date} book={book} save={saveJournal} level={levelForXP(xp)} locale={locale} Button={Button} owned={done.includes("numerology.digits")} onLesson={()=>{openLesson(lessons.find(item=>item.id==="numerology.digits"));setJade(true);}} onTravel={travelTo} onBack={()=>setJade(false)}/>:<><MoonRoad locale={locale} date={date} book={book} save={saveJournal} stop={stop} setStop={setStop} onJournal={()=>travelTo("journal")} onMarket={()=>setEpisode(true)} onJade={()=>setJade(true)}/><StarJourney {...journey}/></>):<View style={s.tiles}>{lessons.map(tile)}</View>}</>)}
+      <><Sections selected={atlasSection} onSelect={setAtlasSection} labels={locale==="th"?["แผนที่ดาว","บทเรียน"]:["Star map","Lessons"]}/>{atlasSection===0?(tower?<MoonTower key={date} date={date} sky={sky} book={book} save={saveJournal} locale={locale} Button={Button} onHome={()=>{setHomeSection(0);navigate(0);}} onBack={()=>setTower(false)}/>:jade?<JadeWorkshop key={date} date={date} book={book} save={saveJournal} level={levelForXP(xp)} locale={locale} Button={Button} owned={done.includes("numerology.digits")} onLesson={()=>{openLesson(lessons.find(item=>item.id==="numerology.digits"));setJade(true);}} onTravel={travelTo} onBack={()=>setJade(false)}/>:<><MoonRoad locale={locale} date={date} book={book} save={saveJournal} stop={stop} setStop={setStop} onTower={()=>travelTo("tower")} onJournal={()=>travelTo("journal")} onMarket={()=>setEpisode(true)} onJade={()=>setJade(true)}/><StarJourney {...journey}/></>):<View style={s.tiles}>{lessons.map(tile)}</View>}</>)}
     {tab===2 && <><Sections selected={profileSection} onSelect={setProfileSection} labels={locale==="th"?["นักสำรวจ","วันเกิด","บัญชี"]:["Explorer","Birth date","Account"]}/>
       {profileSection===0 && (ready?<><StarJourney {...journey} compact/><ReadingJournal book={book} locale={locale}/><Vault {...journey}/></>:<Text>{t.loading}</Text>)}
       {profileSection===2 && user && hasJourney(guestJournal) && !hasJourney(book) &&

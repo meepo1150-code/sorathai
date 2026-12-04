@@ -5,12 +5,13 @@ import {Entrance} from "./Almanac";
 import {chapterPage,hangLantern} from "../content/chapter.mjs";
 
 const stops = [
+  {id:"tower",x:"27%",y:"23%",icon:"◐",name:["หอดูจันทร์","Moon tower"],line:["เหนือท่าเรือ ครูเดือนตั้งวงแหวนทองเหลืองไว้ใต้ช่องหลังคา","Above the quay, Duean sets a brass ring beneath the open roof."],action:["ไปหาครูเดือน","Visit Duean"]},
   {id:"market", x:"26%", y:"60%", icon:"☾", name:["ตลาดไพ่ยามค่ำ","Twilight market"], line:["ฉันเดินตามแสงโคมไปที่ร้านของริน ไพ่ในมือคือกุญแจไขประตูสวน","I follow the lanterns to Rin’s stall. The card in my hand is the key to her courtyard."], action:["ไปหาแม่หมอริน","Visit Rin"]},
   {id:"jade", x:"72%", y:"32%", icon:"◇", name:["โรงกลึงหยก","Jade workshop"], line:["เสียงเคาะหินดังมาจากริมคลอง เมฆทิ้งแม่พิมพ์กับรหัสของวันนี้ไว้ให้ฉัน","Stone rings out across the canal. Mek has left me a mould and today’s code."], action:["ไปหาช่างเมฆ","Visit Mek"]},
   {id:"camp", x:"64%", y:"79%", icon:"✦", name:["ค่ายโคมดาว","Starlight camp"], line:["ฉันเจอลานพักใต้ต้นสน ที่นี่มีที่แขวนโคมสำหรับนักเดินทางที่ผ่านทั้งสองเมือง","I find a clearing under the pines. Its boughs hold lanterns left by travelers from both towns."], action:["แขวนโคมที่ค่าย","Hang a camp lantern"]}
 ];
 const wishes = [["ความกล้า","Courage"],["ความสงบ","Calm"],["ความอยากรู้","Curiosity"]];
-export default function MoonRoad({locale,date,book,save,stop,setStop,onMarket,onJade,onJournal}){
+export default function MoonRoad({locale,date,book,save,stop,setStop,onMarket,onJade,onTower,onJournal}){
   const lang=locale==="th"?0:1, t=(th,en)=>lang===0?th:en;
   const [choosing,setChoosing]=useState(false);
   const [travelling,setTravelling]=useState(false);
@@ -35,7 +36,7 @@ export default function MoonRoad({locale,date,book,save,stop,setStop,onMarket,on
   function enter(){
     if(spot.id==="camp"){setChoosing(true);return;}
     if(activeTrip.current)return;
-    const arrive=spot.id==="market"?onMarket:onJade;
+    const arrive=spot.id==="market"?onMarket:spot.id==="tower"?onTower:onJade;
     if(reducedMotion.current){arrive();return;}
     travel.setValue(0);
     setTravelling(true);
@@ -73,6 +74,7 @@ export default function MoonRoad({locale,date,book,save,stop,setStop,onMarket,on
         {page && <View style={s.clues}><Text accessibilityRole="header" style={s.title}>{t("บทที่ 1 — เส้นทางใต้แสงจันทร์","Chapter 1 — The Moon Road")}</Text>
         <Text style={s.body}>{page.card[lang]} · {t("ตราหยก","Jade seal")} {page.seal} · {lit[lang]}</Text>
         <Text style={s.body}>{t("พอกลับมาเปิดไพ่วันใหม่ แสงนี้จะฝากคำถามไว้ข้างเตียง","When you return for a new day’s card, this light will leave a question by your bed.")}</Text>
+        <Pressable accessibilityRole="button" onPress={onTower} style={s.choice}><Text style={s.body}>{t("ขึ้นหอดูจันทร์ไปหาครูเดือน","Climb the tower to meet Duean")}</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={onJournal} style={s.go}><Text style={s.goText}>{t("เก็บสมุดแล้วพัก","Close the day in my journal")}</Text></Pressable></View>}</>:
         spot.id==="camp"&&choosing&&unlocked?<><Text style={s.gold}>{t("ฉันอยากให้แสงไหนช่วยตั้งคำถามเมื่อเปิดไพ่วันถัดไป","Which light will guide my next day’s question?")}</Text><View style={s.choices}>{wishes.map((wish,i)=><Pressable key={i} accessibilityRole="button" style={s.choice} onPress={()=>save(prev=>hangLantern(prev,date,i))}><Text style={s.body}>{wish[lang]}</Text></Pressable>)}</View></>:
         <Pressable accessibilityRole="button" accessibilityState={{disabled:locked||travelling}} disabled={locked||travelling} onPress={enter} style={({pressed})=>[s.go,locked&&s.off,pressed&&{opacity:.8}]}><Text style={s.goText}>{travelling?t("กำลังเดินทาง…","On the road…"):locked?t("เก็บตราทั้งสองเพื่อเปิดค่าย","Collect both seals to open camp"):spot.action[lang]}</Text></Pressable>}

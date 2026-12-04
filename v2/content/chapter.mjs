@@ -26,7 +26,7 @@ export function carveSeal(book,date,value){
 }
 
 export function hasJourney(book){
-  return Boolean(book && [book.days,book.jade,book.lanterns].some(group=>Object.keys(group||{}).length));
+  return Boolean(book && [book.days,book.jade,book.lanterns,book.moonStudies].some(group=>Object.keys(group||{}).length));
 }
 
 export function copyGuestJournal(account,guest){
