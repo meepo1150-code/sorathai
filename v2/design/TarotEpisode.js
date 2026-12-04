@@ -40,7 +40,7 @@ export function ReadingJournal({book,locale}){
  {selected===date && entry && <View style={s.page}><CardFace card={recordedCard(date,entry)} th={th}/>
  {entry.observed && <Text style={s.gold}>{(th?"บันทึกกับริน · ":"Rin’s field note · ")+observations[recordedCard(date,entry)[1]].detail[th?0:1]}</Text>}<Text style={s.body}>{reflections[entry.topic][th?0:1]}</Text>{entry.spread?<Spread date={date} th={th}/>:<Text style={s.gold}>{recordedCard(date,book.days[date])[th?2:3]}</Text>}</View>}</View>)}</View>;
 }
-export default function TarotEpisode({active,setActive,date,locale,book,save,owned,claim,onMap,ready}){
+export default function TarotEpisode({active,setActive,date,locale,book,save,owned,claim,onTravel,ready}){
  const th=locale==="th",say=(a,b)=>th?a:b;
  const [hint,setHint]=useState(false),[busy,setBusy]=useState(false);
  const today=book.days[date],stage=today?.stage||"wake",topic=today?.topic??0;
@@ -65,6 +65,19 @@ export default function TarotEpisode({active,setActive,date,locale,book,save,own
  const {height}=useWindowDimensions();
  const scenic=["wake","market","end"].includes(stage);
  const pictureHeight=scenic?Math.max(100,Math.min(206,height*.25)):64;
+ const hasJadeSeal=Object.values(book.jade||{}).some(Boolean);
+ const hasLanternToday=book.lanterns?.[date]!=null;
+ const destination=hasLanternToday?"journal":hasJadeSeal?"camp":"jade";
+ const invitation={
+   jade:say("รินส่งไพ่คืนให้ฉัน “ข้ามสะพานไปสิ เมฆกำลังรอคนช่วยแกะตราหยกอยู่”","Rin hands back my card. “Cross the bridge. Mek could use a hand carving a jade seal.”"),
+   camp:say("รินมองตราหยกในมือฉัน “มีตราครบแล้ว คืนนี้เจ้าแขวนโคมที่ค่ายได้”","Rin spots my jade seal. “Both seals! There’s a branch for your lantern at camp tonight.”"),
+   journal:say("ฉันเห็นโคมของตัวเองอยู่ไกล ๆ ได้เวลาเปิดสมุดย้อนดูไพ่ที่เดินทางมากับฉัน","My lantern glows in the distance. I open my journal to revisit the cards I’ve carried.")
+ };
+ const onward={
+   jade:say("ข้ามสะพานไปหาช่างเมฆ","Cross the bridge to Mek"),
+   camp:say("ไปแขวนโคมที่ค่าย","Travel to lantern camp"),
+   journal:say("เปิดสมุดไพ่ของฉัน","Open my card journal")
+ };
  const inRoom=["wake","topic","draw","reading"].includes(stage);
  const location=inRoom?say("ห้องพักนักเดินทาง","Traveler’s room"):stage==="end"?say("สวนหลังม่าน","Hidden courtyard"):say("ตลาดไพ่ยามค่ำ","Twilight card market");
  return <Modal visible={open} transparent animationType="none" onRequestClose={close}><View style={s.shade}><View style={s.sheet}><ScrollView key={stage} keyboardShouldPersistTaps="handled">
@@ -84,7 +97,11 @@ export default function TarotEpisode({active,setActive,date,locale,book,save,own
  {answers.map(answer=><Action key={answer[1]} quiet disabled={busy||!ready} onPress={answer===exercise.detail?solve:()=>setHint(true)}>{answer[lang]}</Action>)}
  {hint&&<Text accessibilityLiveRegion="polite" style={s.gold}>{hint==="error"?say("บันทึกไม่สำเร็จ ลองอีกครั้ง","Could not save. Try again."):say("รินแตะขอบไพ่ “ลองชี้สิ่งที่เจ้าเห็นได้ด้วยปลายนิ้ว”","Rin taps the card. “Try pointing to something you can see with your fingertip.”")}</Text>}</>}
  {stage==="door"&&<>{today?.observed&&<Text style={s.gold}>{say("จดลงสมุดแล้ว · ","Field note saved · ")+exercise.detail[lang]}</Text>}<Text style={s.title}>{say("ไพ่ประตูสนธยา","Twilight card")}</Text><Image source={require("../assets/relic-1.jpg")} style={s.relic}/><Text style={s.body}>{say("รินชี้ไปที่ซุ้มด้านหลัง ฉันยกไพ่ในมือขึ้น ลายบานประตูบนไพ่ตรงกับช่องที่ซุ้มพอดี","Rin points to the archway. The doorway on my card fits its empty slot.")}</Text><Action onPress={()=>next("end")}>{say("ใช้ไพ่เปิดซุ้มประตู","Use my card to open the arch")}</Action></>}
- {stage==="end"&&<><Text style={s.title}>{say("สวนหลังม่าน","The hidden courtyard")}</Text><Text style={s.body}>{say("ม่านเปิดออก โคมไฟสะท้อนในอ่างน้ำ ฉันเห็นเงาตัวเองอยู่ข้างดาว และจดคำถามกลับไปหนึ่งข้อ","The curtain parts. Lanterns shimmer in a pool. I see my reflection beside the stars and take one question home.")}</Text><Text style={s.gold}>{[say("ถ้าฉันเชื่อสิ่งที่สังเกตเอง วันนี้จะลองทำอะไร","What could I try if I trusted my observation?"),say("อะไรอยู่ในมือฉันแล้ว แม้จะยังไม่มั่นใจ","What is already in my hands despite my doubts?"),say("วันนี้ฉันอยากฟังเรื่องของใครให้จบ","Whose story would I like to hear in full?")][choice]}</Text><Text style={s.body}>{date} · {card[th?0:1]} · {names[topic]}</Text><Action quiet onPress={()=>next("reading")}>{say("อ่านไพ่และแวะร้านอีกครั้ง","Revisit my reading and the stall")}</Action><Action onPress={()=>{close();onMap()}}>{say("กลับแผนที่ดาว","Return to the star map")}</Action></>}
+ {stage==="end"&&<><Text style={s.title}>{say("สวนหลังม่าน","The hidden courtyard")}</Text><Text style={s.body}>{say("ม่านเปิดออก โคมไฟสะท้อนในอ่างน้ำ ฉันเห็นเงาตัวเองอยู่ข้างดาว และจดคำถามกลับไปหนึ่งข้อ","The curtain parts. Lanterns shimmer in a pool. I see my reflection beside the stars and take one question home.")}</Text><Text style={s.gold}>{[say("ถ้าฉันเชื่อสิ่งที่สังเกตเอง วันนี้จะลองทำอะไร","What could I try if I trusted my observation?"),say("อะไรอยู่ในมือฉันแล้ว แม้จะยังไม่มั่นใจ","What is already in my hands despite my doubts?"),say("วันนี้ฉันอยากฟังเรื่องของใครให้จบ","Whose story would I like to hear in full?")][choice]}</Text><Text style={s.body}>{date} · {card[th?0:1]} · {names[topic]}</Text><View style={s.page}>
+   <Text style={s.gold}>{say("บันทึกเส้นทาง · ตราเมือง","Travel log · Town seals")} {hasJadeSeal?"2/2":"1/2"}</Text>
+   <Text style={s.body}>{invitation[destination]}</Text>
+   <Action onPress={()=>{close();onTravel(destination)}}>{onward[destination]}</Action>
+ </View><Action quiet onPress={()=>next("reading")}>{say("อ่านไพ่และแวะร้านอีกครั้ง","Revisit my reading and the stall")}</Action><Action quiet onPress={()=>{close();onTravel("market")}}>{say("กลับแผนที่ดาว","Return to the star map")}</Action></>}
  </Entrance></ScrollView></View></View></Modal>;
 }
 const s=StyleSheet.create({

@@ -3,7 +3,7 @@ import {Image,StyleSheet,Text,View} from "react-native";
 import {jadePuzzle} from "../content/jade.mjs";
 import {Entrance} from "./Almanac";
 
-export default function JadeWorkshop({date,locale,owned,book,save,onLesson,onBack,Button}){
+export default function JadeWorkshop({date,locale,owned,book,save,onLesson,onBack,onTravel,Button}){
   const [hint,setHint]=useState(false);
   const [started,setStarted]=useState(false);
   const th=locale==="th",say=(a,b)=>th?a:b;
@@ -25,6 +25,9 @@ export default function JadeWorkshop({date,locale,owned,book,save,onLesson,onBac
     {hint&&<Text accessibilityLiveRegion="polite" style={s.gold}>{say("เมฆกระซิบว่า ลองเริ่มจาก ","Mek hints: start with ")+String(puzzle.seal).split("").join(" + ")}</Text>}</>}
     {finished && <Text style={s.gold}>{date} · {puzzle.steps.join(" → ")}</Text>}
     <Text style={s.body}>{count>=3?say("✦ ได้รับฉายา ช่างสลักหยก","✦ Jade engraver title earned"):say("ฉายาช่างสลักหยก · ","Jade engraver title · ")+count+"/3 "+say("วัน","days")}</Text>
+    {finished && Object.values(book.days).some(entry=>entry?.courtyard || entry?.stage==="end") && book.lanterns?.[date]==null &&
+      <View style={s.invitation}><Text style={s.body}>{say("เมฆร้อยตราหยกเข้ากับสายโคม “เอาไปที่ค่ายสิ คืนนี้เจ้าจะฝากแสงอะไรไว้ที่นั่น?”","Mek threads my seal onto a lantern cord. “Take it to camp. What light will you leave there tonight?”")}</Text>
+      <Button label={say("ไปแขวนโคมที่ค่าย","Travel to lantern camp")} onPress={()=>onTravel("camp")}/></View>}
     <Button label={say("กลับแผนที่ดาว","Return to star map")} onPress={onBack}/></Entrance>;
 }
-const s=StyleSheet.create({room:{gap:12,padding:20,borderRadius:18,backgroundColor:"#193631"},image:{width:100,height:100,alignSelf:"center",borderRadius:14},title:{fontSize:27,color:"#fff2cf",fontFamily:"serif"},gold:{fontSize:15,color:"#f4ce88"},body:{fontSize:17,lineHeight:26,color:"#eef4e8"}});
+const s=StyleSheet.create({invitation:{borderLeftWidth:2,borderColor:"#debd7a",paddingLeft:14,gap:10},room:{gap:12,padding:20,borderRadius:18,backgroundColor:"#193631"},image:{width:100,height:100,alignSelf:"center",borderRadius:14},title:{fontSize:27,color:"#fff2cf",fontFamily:"serif"},gold:{fontSize:15,color:"#f4ce88"},body:{fontSize:17,lineHeight:26,color:"#eef4e8"}});
